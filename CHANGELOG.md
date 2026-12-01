@@ -1,5 +1,7 @@
 ## Main
 
+## 6.3.0
+
 ##### Enhancements
 
 * Expose `UniqueAliasProvider` for custom redundancy aliasing strategies to
@@ -10,7 +12,7 @@
 * Update CI runners and Swift Android toolchain selection for supported
   environments.  
   [Adora Lynch](https://github.com/lynchsft)
-  [PR #491](https://github.com/jpsim/Yams/pull/491)
+  [PR #493](https://github.com/jpsim/Yams/pull/493)
 
 ##### Bug Fixes
 
