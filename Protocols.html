@@ -102,6 +102,9 @@
                 <a class="nav-group-task-link" href="Classes/Tag/Name.html">– Name</a>
               </li>
               <li class="nav-group-task">
+                <a class="nav-group-task-link" href="Classes/UniqueAliasProvider.html">UniqueAliasProvider</a>
+              </li>
+              <li class="nav-group-task">
                 <a class="nav-group-task-link" href="Classes/YAMLDecoder.html">YAMLDecoder</a>
               </li>
               <li class="nav-group-task">
@@ -488,8 +491,10 @@ the decoded type.</p>
 Implementations should return RedundancyAliasingOutcome.anchor(&hellip;) for the first occurrence of a value.
 Subsequent occurrences of the same value (where same-ness is defined by the implementation) should
 return RedundancyAliasingOutcome.alias(&hellip;) where the contained Anchor has the same value as the previously
-returned RedundancyAliasingOutcome.anchor(&hellip;). Its the identity of the Anchor values returned that ultimately
-informs the YAML encoder when to use aliases.
+returned RedundancyAliasingOutcome.anchor(&hellip;). The identity of the Anchor values returned ultimately
+informs the YAML encoder when to use aliases. When a custom strategy obtains an Anchor from
+<code><a href="Classes/UniqueAliasProvider.html">UniqueAliasProvider</a></code>, that returned Anchor instance is authoritative and must be retained and used in
+the strategy&rsquo;s outcomes.
 N,B. It is essential that implementations release all references to Anchors which are created by this type
 when releaseAnchorReferences() is called by the Encoder. After this call the implementation will no longer be
 referenced by the Encoder and will itself be released.</p>
@@ -505,7 +510,7 @@ referenced by the Encoder and will itself be released.</p>
                         </div>
                       </div>
                       <div class="slightly-smaller">
-                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/RedundancyAliasingStrategy.swift#L28-L45">Show on GitHub</a>
+                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/RedundancyAliasingStrategy.swift#L30-L47">Show on GitHub</a>
                       </div>
                     </section>
                   </div>
