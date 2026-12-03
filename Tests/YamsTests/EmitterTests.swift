@@ -116,7 +116,7 @@ final class EmitterTests: XCTestCase, @unchecked Sendable {
             }
         }
         do {
-            // Emoji will be escaped whether `allowUnicode` is true or not
+            // Emoji will be escaped unless `allowUnicode` is true
             let node: Node = "😀"
             do {
                 let yaml = try Yams.serialize(node: node)
@@ -125,7 +125,7 @@ final class EmitterTests: XCTestCase, @unchecked Sendable {
             }
             do {
                 let yaml = try Yams.serialize(node: node, allowUnicode: true)
-                let expected = "\"\\U0001F600\"\n"
+                let expected = "😀\n"
                 XCTAssertEqual(yaml, expected)
             }
         }
