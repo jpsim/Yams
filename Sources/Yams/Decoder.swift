@@ -96,6 +96,31 @@ public class YAMLDecoder {
         return try decode(type, from: yamlString, userInfo: userInfo)
     }
 
+    /// Decodes each document in a YAML stream as the same type, in document order.
+    /// An empty stream returns an empty array. A parse or decoding error in any
+    /// document throws rather than returning a partial result.
+    public func decodeAll<T: Swift.Decodable>(_ type: T.Type = T.self,
+                                               from yaml: String,
+                                               userInfo: [CodingUserInfoKey: Any] = [:]) throws -> [T] {
+        try withParser(for: yaml) { parser in
+            var documents: [T] = []
+            while let node = try parser.nextRoot() {
+                documents.append(try decode(type, from: node, userInfo: userInfo))
+            }
+            return documents
+        }
+    }
+
+    /// Decodes a YAML document stream from data in the decoder's configured encoding.
+    public func decodeAll<T: Swift.Decodable>(_ type: T.Type = T.self,
+                                               from yamlData: Data,
+                                               userInfo: [CodingUserInfoKey: Any] = [:]) throws -> [T] {
+        guard let yaml = String(data: yamlData, encoding: options.encoding.swiftStringEncoding) else {
+            throw YamlError.dataCouldNotBeDecoded(encoding: options.encoding.swiftStringEncoding)
+        }
+        return try decodeAll(type, from: yaml, userInfo: userInfo)
+    }
+
     /// Encoding
     @available(*, deprecated, renamed: "options.encoding")
     public var encoding: Parser.Encoding {
@@ -143,18 +168,17 @@ extension YAMLDecoder {
         from yaml: String,
         with block: (_ node: Node) throws -> T
     ) throws -> T {
+        try withParser(for: yaml) { parser in
+            try block(parser.singleRoot() ?? "")
+        }
+    }
+
+    private func withParser<Result>(for yaml: String, _ body: (Parser) throws -> Result) throws -> Result {
         do {
             let parser = try Parser(yaml: yaml, resolver: Resolver([.merge]), encoding: options.encoding)
-            // ^ the parser holds the references to Anchors while parsing,
-            return try withExtendedLifetime(parser) {
-                // ^ so we hold an explicit reference to the parser during decoding
-                let node = try parser.singleRoot() ?? ""
-                // ^ nodes only have weak references to Anchors (the Anchors would disappear if not held by the parser)
-                return try block(node)
-                // ^ if the decoded type or contained types are YamlAnchorCoding,
-                // those types have taken ownership of Anchors.
-                // Otherwise the Anchors are deallocated when this function exits just like Tag and Mark
-            }
+            // Nodes refer weakly to their anchors. Keep the parser that owns those anchors
+            // alive until the requested documents have finished decoding.
+            return try withExtendedLifetime(parser) { try body(parser) }
         } catch let error as DecodingError {
             throw error
         } catch {
