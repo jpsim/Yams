@@ -7,8 +7,8 @@
 //
 
 import Foundation
-#if canImport(Musl)
-// Workaround for conflict between _float and _Builtin_float in Musl SDK with Swift 6.3
+#if canImport(Musl) || os(Windows)
+// Workaround for conflict between _float and _Builtin_float in the Musl and Windows SDKs.
 import var _float.DBL_DECIMAL_DIG
 #endif
 
