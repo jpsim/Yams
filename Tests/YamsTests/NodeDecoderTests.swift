@@ -9,6 +9,65 @@ import XCTest
 import Yams
 
 final class NodeDecoderTests: XCTestCase {
+    func testAliasCannotReferToAPreviousDocument() throws {
+        let parser = try Parser(yaml: "--- &value first\n--- *value")
+        XCTAssertNotNil(try parser.nextRoot())
+        XCTAssertThrowsError(try parser.nextRoot())
+    }
+
+    func testDecodeAllDocuments() throws {
+        let source = """
+        ---
+        value: 1
+        ---
+        value: 2
+        """
+        struct Document: Decodable {
+            static let suffixKey = CodingUserInfoKey(rawValue: "suffix")!
+            enum CodingKeys: String, CodingKey { case value }
+            let value: String
+            init(from decoder: Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                let number = try container.decode(Int.self, forKey: .value)
+                let suffix = decoder.userInfo[Self.suffixKey] as? String ?? ""
+                value = "\(number)\(suffix)"
+            }
+        }
+        let decoder = YAMLDecoder(encoding: .utf16)
+        let data = try XCTUnwrap(source.data(using: Parser.Encoding.utf16.swiftStringEncoding))
+        let documents = try decoder.decodeAll(Document.self, from: data, userInfo: [Document.suffixKey: "!"])
+        XCTAssertEqual(documents.map(\.value), ["1!", "2!"])
+        XCTAssertThrowsError(try decoder.decode(Document.self, from: source))
+    }
+
+    func testDecodeAllDistinguishesEmptyStreamAndNullDocument() throws {
+        let decoder = YAMLDecoder()
+        XCTAssertEqual(try decoder.decodeAll(Int.self, from: "# no documents"), [])
+        XCTAssertEqual(try decoder.decodeAll(Int?.self, from: "--- null\n--- 1"), [nil, 1])
+    }
+
+    func testDecodeAllResolvesAliasesInTheirOwnDocument() throws {
+        let yaml = "--- [&value 1, *value]\n--- [&value 2, *value]"
+        XCTAssertEqual(try YAMLDecoder().decodeAll([Int].self, from: yaml), [[1, 1], [2, 2]])
+    }
+
+    func testDecodeAllReportsErrorsAfterAValidDocument() {
+        let decoder = YAMLDecoder()
+        XCTAssertThrowsError(try decoder.decodeAll(Int.self, from: "--- 1\n--- [")) { error in
+            guard case DecodingError.dataCorrupted(let context) = error else {
+                return XCTFail("unexpected: \(error)")
+            }
+            XCTAssertNotNil(context.underlyingError as? YamlError)
+        }
+        let invalidType = "--- {key: 1}\n--- {key: invalid}"
+        XCTAssertThrowsError(try decoder.decodeAll([String: Int].self, from: invalidType)) { error in
+            guard case DecodingError.typeMismatch(_, let context) = error else {
+                return XCTFail("unexpected: \(error)")
+            }
+            XCTAssertEqual(context.codingPath.map(\.stringValue), ["key"])
+        }
+    }
+
     func testMultiLevelPartialDecode() throws {
         let yaml = """
         ---

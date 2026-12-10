@@ -1,5 +1,11 @@
 ## Main
 
+##### Enhancements
+
+* Decode all documents in a YAML stream with `YAMLDecoder.decodeAll`.  
+  [Akshay Kumar Sharma](https://github.com/akzarma)
+  [#267](https://github.com/jpsim/Yams/issues/267)
+
 ## 6.3.0
 
 ##### Enhancements

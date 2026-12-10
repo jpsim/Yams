@@ -293,6 +293,9 @@ private extension Parser {
     }
 
     func loadDocument() throws -> Node {
+        // Aliases can only refer to anchors in their own document. Keep the anchor
+        // objects themselves alive for nodes that were already returned to the caller.
+        _anchorMap.removeAll(keepingCapacity: true)
         let node = try loadNode(from: parse())
         try parse() // Drop YAML_DOCUMENT_END_EVENT
         return node
