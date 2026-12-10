@@ -158,6 +158,15 @@ final class ConstructorTests: XCTestCase, @unchecked Sendable { // swiftlint:dis
         YamsAssertEqual(objects, expected)
     }
 
+    func testSignedZero() throws {
+        for sign in ["+", "-"] {
+            let value = try Yams.load(yaml: "k: \(sign)0\n") as? [String: Any]
+            XCTAssertEqual(value?["k"] as? Int, 0)
+        }
+        struct Wrapper: Decodable { let k: Int }
+        XCTAssertEqual(try YAMLDecoder().decode(Wrapper.self, from: "k: -0\n").k, 0)
+    }
+
     func testMap() throws {
         let objects = try Yams.load(yaml: Self._mapExample)
 
@@ -570,6 +579,7 @@ extension ConstructorTests {
             ("testBool", testBool),
             ("testFloat", testFloat),
             ("testInt", testInt),
+            ("testSignedZero", testSignedZero),
             ("testMap", testMap),
             ("testMerge", testMerge),
             ("testNull", testNull),
