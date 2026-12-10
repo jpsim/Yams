@@ -158,6 +158,13 @@ final class ConstructorTests: XCTestCase, @unchecked Sendable { // swiftlint:dis
         YamsAssertEqual(objects, expected)
     }
 
+    func testLeadingByteOrderMarkInScalar() throws {
+        XCTAssertEqual(try Yams.load(yaml: "\"\\uFEFFb\"\n") as? String, "\u{FEFF}b")
+        XCTAssertEqual(try Yams.load(yaml: "'\u{FEFF}a'\n") as? String, "\u{FEFF}a")
+        let s = "\u{FEFF}"
+        XCTAssertEqual(try Yams.load(yaml: Yams.dump(object: s)) as? String, s)
+    }
+
     func testMap() throws {
         let objects = try Yams.load(yaml: Self._mapExample)
 
@@ -570,6 +577,7 @@ extension ConstructorTests {
             ("testBool", testBool),
             ("testFloat", testFloat),
             ("testInt", testInt),
+            ("testLeadingByteOrderMarkInScalar", testLeadingByteOrderMarkInScalar),
             ("testMap", testMap),
             ("testMerge", testMerge),
             ("testNull", testNull),

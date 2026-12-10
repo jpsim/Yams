@@ -1,5 +1,11 @@
 ## Main
 
+##### Bug Fixes
+
+* Keep a leading U+FEFF when loading string scalars.  
+  [signingoff-dubey](https://github.com/signingoff-dubey)
+  [#498](https://github.com/jpsim/Yams/issues/498)
+
 ## 6.3.0
 
 ##### Enhancements
