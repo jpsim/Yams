@@ -113,6 +113,8 @@ final class EncoderTests: XCTestCase, @unchecked Sendable { // swiftlint:disable
 
     func testEncodingDateMillisecondsSince1970() {
         _testRoundTrip(of: Date(timeIntervalSince1970: 1000.0), expectedYAML: "1970-01-01T00:16:40Z\n")
+        _testRoundTrip(of: Date(timeIntervalSince1970: 1000.25), expectedYAML: "1970-01-01T00:16:40.25Z\n")
+        _testRoundTrip(of: Date(timeIntervalSince1970: -1.5), expectedYAML: "1969-12-31T23:59:58.5Z\n")
     }
 
     // MARK: - Data Tests
