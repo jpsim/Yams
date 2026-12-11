@@ -1,5 +1,12 @@
 ## Main
 
+##### Bug Fixes
+
+* Emit characters outside the Basic Multilingual Plane (such as emoji)
+  unescaped when `allowUnicode` is `true`.  
+  [amalsaidov](https://github.com/amalsaidov)
+  [#400](https://github.com/jpsim/Yams/issues/400)
+
 ## 6.3.0
 
 ##### Enhancements
