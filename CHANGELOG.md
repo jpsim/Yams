@@ -1,5 +1,12 @@
 ## Main
 
+##### Bug Fixes
+
+* Preserve precision when encoding `Double` and `Float` values with
+  `YAMLEncoder`.  
+  [babyakd](https://github.com/babyakd)
+  [#503](https://github.com/jpsim/Yams/issues/503)
+
 ## 6.3.0
 
 ##### Enhancements
