@@ -19,7 +19,9 @@
   [signingoff-dubey](https://github.com/signingoff-dubey)
   [#499](https://github.com/jpsim/Yams/issues/499)
 
-* Keep a leading U+FEFF when loading string scalars.  
+* Keep a leading U+FEFF when loading string scalars. Unquoted values that
+  start with a stray U+FEFF, such as a number, now load as a `String` that
+  includes it.  
   [signingoff-dubey](https://github.com/signingoff-dubey)
   [#498](https://github.com/jpsim/Yams/issues/498)
 
