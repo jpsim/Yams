@@ -447,10 +447,12 @@ private extension Dictionary {
     static func private_construct_mapping(from mapping: Node.Mapping) -> [AnyHashable: Any] {
         let mapping = mapping.flatten()
         // TODO: YAML supports keys other than str.
-        return [AnyHashable: Any](
-            mapping.map { (String.construct(from: $0.key)!, mapping.tag.constructor.any(from: $0.value)) },
-            uniquingKeysWith: { _, second in second }
-        )
+        // A plain loop keeps the stack usage of each nesting level low.
+        var result = [AnyHashable: Any](minimumCapacity: mapping.count)
+        for (key, value) in mapping {
+            result[String.construct(from: key)!] = mapping.tag.constructor.any(from: value)
+        }
+        return result
     }
 }
 
