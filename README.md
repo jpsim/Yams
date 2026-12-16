@@ -37,7 +37,7 @@ cmake --build /path/to/build
 
 ### Swift Package Manager
 
-Add `.package(url: "https://github.com/jpsim/Yams.git", from: "6.2.2")` to your
+Add `.package(url: "https://github.com/jpsim/Yams.git", from: "6.3.1")` to your
 `Package.swift` file's `dependencies`.
 
 ### Bazel
