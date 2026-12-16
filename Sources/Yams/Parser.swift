@@ -446,7 +446,8 @@ private class Event {
         let buffer = UnsafeBufferPointer(start: event.data.scalar.value,
                                          count: event.data.scalar.length)
         // libYAML converts scalar characters into UTF8 if input is other than YAML_UTF8_ENCODING
-        return String(bytes: buffer, encoding: .utf8)!
+        // `String(bytes:encoding:)` would strip a leading U+FEFF, so decode directly.
+        return String(decoding: buffer, as: UTF8.self)
     }
 
     // sequence
