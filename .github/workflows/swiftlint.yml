@@ -15,7 +15,7 @@ jobs:
   SwiftLint:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/realm/swiftlint:0.54.0
+      image: ghcr.io/realm/swiftlint:0.65.1
     steps:
       - uses: actions/checkout@v6.0.2
       - name: SwiftLint

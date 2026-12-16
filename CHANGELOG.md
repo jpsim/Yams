@@ -46,6 +46,11 @@
   [Ka Ho Ng](https://github.com/khng300)
   [#434](https://github.com/jpsim/Yams/pull/434)
 
+* Fix `missing required module 'CYaml'` errors when using a CMake build of
+  Yams from another CMake target with Swift 6.  
+  [JP Simard](https://github.com/jpsim)
+  [#510](https://github.com/jpsim/Yams/pull/510)
+
 * Fix aliases resolving to anchors from earlier documents in a YAML stream.
   They now fail as undefined aliases, including in `load_all`, which stops at
   the alias and sets `error` on the returned sequence.  
