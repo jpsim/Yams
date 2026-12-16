@@ -1,5 +1,7 @@
 ## Main
 
+## 6.4.1
+
 ##### Enhancements
 
 * Update libyaml to 0.2.7. Input nested too deeply now throws
