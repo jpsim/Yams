@@ -100,8 +100,8 @@ public class YAMLDecoder {
     /// An empty stream returns an empty array. A parse or decoding error in any
     /// document throws rather than returning a partial result.
     public func decodeAll<T: Swift.Decodable>(_ type: T.Type = T.self,
-                                               from yaml: String,
-                                               userInfo: [CodingUserInfoKey: Any] = [:]) throws -> [T] {
+                                              from yaml: String,
+                                              userInfo: [CodingUserInfoKey: Any] = [:]) throws -> [T] {
         try withParser(for: yaml) { parser in
             let decoder = YAMLDecoder()
             decoder.options = options
@@ -118,8 +118,8 @@ public class YAMLDecoder {
 
     /// Decodes a YAML document stream from data in the decoder's configured encoding.
     public func decodeAll<T: Swift.Decodable>(_ type: T.Type = T.self,
-                                               from yamlData: Data,
-                                               userInfo: [CodingUserInfoKey: Any] = [:]) throws -> [T] {
+                                              from yamlData: Data,
+                                              userInfo: [CodingUserInfoKey: Any] = [:]) throws -> [T] {
         guard let yaml = String(data: yamlData, encoding: options.encoding.swiftStringEncoding) else {
             throw YamlError.dataCouldNotBeDecoded(encoding: options.encoding.swiftStringEncoding)
         }
