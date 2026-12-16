@@ -56,7 +56,8 @@ jobs:
       - uses: actions/checkout@v6.0.2
       - uses: SwiftyLab/setup-swift@v1.14.2
         with:
-          swift-version: '6.4'
+          # With rules_swift 4.1.2, tests fail to launch on Swift 6.4 (missing DLL)
+          swift-version: '6.3.2'
       - uses: ilammy/msvc-dev-cmd@v1.13.0
         with:
           arch: x64
