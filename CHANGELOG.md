@@ -1,5 +1,11 @@
 ## Main
 
+##### Enhancements
+
+* Update libyaml to 0.2.7. Input nested too deeply now throws
+  `YamlError.scanner` instead of `YamlError.parser`.  
+  [JP Simard](https://github.com/jpsim)
+
 ## 6.4.0
 
 ##### Breaking

@@ -1457,9 +1457,29 @@ YAML_DECLARE(int)
 yaml_parser_load(yaml_parser_t *parser, yaml_document_t *document);
 
 /**
- * Set the maximum depth of nesting.
+ * Macro declaring availability of the get/set_max_nest_level API.
+ */
+
+#define LIBYAML_FEATURE_NEST_DEPTH_CONTROL
+
+/**
+ * Get the maximum depth of nesting.
  *
  * Default: 1000
+ *
+ * Each nesting level increases the stack and the number of previous
+ * starting events that the parser has to check.
+ *
+ * @returns The maximum number of allowed nested events.
+ */
+
+YAML_DECLARE(int)
+yaml_get_max_nest_level(void);
+
+/** @} */
+
+/**
+ * Set the maximum depth of nesting.
  *
  * Each nesting level increases the stack and the number of previous
  * starting events that the parser has to check.
