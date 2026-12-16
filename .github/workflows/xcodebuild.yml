@@ -23,44 +23,51 @@ concurrency:
   group: xcodebuild-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app
+  XCODE_FLAGS: -scheme Yams -project Yams.xcodeproj
+
+defaults:
+  run:
+    # Naming `bash` explicitly also sets `pipefail`
+    shell: bash
+
 jobs:
-  xcodebuild:
-    name: macOS with Xcode ${{ matrix.xcode_version }}
-    strategy:
-      matrix:
-        xcode_version: ['26.6']
-        xcode_flags: ['-scheme Yams -project Yams.xcodeproj']
+  macOS:
+    name: macOS, watchOS and visionOS
     runs-on: macos-26
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode_version }}.app
     steps:
       - uses: actions/checkout@v6.0.2
       - run: xcodebuild -version
       - name: macOS with UTF16
-        if: always()
-        run: set -o pipefail && YAMS_DEFAULT_ENCODING=UTF16 xcodebuild ${{ matrix.xcode_flags }} test | xcbeautify --renderer github-actions
-        shell: bash
+        run: YAMS_DEFAULT_ENCODING=UTF16 xcodebuild $XCODE_FLAGS test | xcbeautify --renderer github-actions
       - name: macOS with UTF8
         if: always()
-        run: set -o pipefail && YAMS_DEFAULT_ENCODING=UTF8 xcodebuild ${{ matrix.xcode_flags }} test | xcbeautify --renderer github-actions
-        shell: bash
-      - name: iPhone Simulator
-        if: always()
-        run: |
-          set -o pipefail
-          xcodebuild ${{ matrix.xcode_flags }} test -sdk iphonesimulator -destination "name=iPhone 17" | xcbeautify --renderer github-actions
-        shell: bash
-      - name: Apple TV Simulator
-        if: always()
-        run: |
-          set -o pipefail
-          xcodebuild ${{ matrix.xcode_flags }} test -sdk appletvsimulator -destination "name=Apple TV 4K (3rd generation)" | xcbeautify --renderer github-actions
-        shell: bash
+        run: YAMS_DEFAULT_ENCODING=UTF8 xcodebuild $XCODE_FLAGS test | xcbeautify --renderer github-actions
       - name: watchOS Simulator
         if: always()
-        run: set -o pipefail && xcodebuild ${{ matrix.xcode_flags }} build -sdk watchsimulator | xcbeautify --renderer github-actions
-        shell: bash
+        run: xcodebuild $XCODE_FLAGS build -sdk watchsimulator | xcbeautify --renderer github-actions
       - name: visionOS Simulator
         if: always()
-        run: set -o pipefail && xcodebuild ${{ matrix.xcode_flags }} build -sdk xrsimulator | xcbeautify --renderer github-actions
-        shell: bash
+        run: xcodebuild $XCODE_FLAGS build -sdk xrsimulator | xcbeautify --renderer github-actions
+
+  Simulator:
+    name: ${{ matrix.device }} Simulator
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: iPhone
+            sdk: iphonesimulator
+            destination: iPhone 17
+          - device: Apple TV
+            sdk: appletvsimulator
+            destination: Apple TV 4K (3rd generation)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - run: xcodebuild -version
+      - name: Test
+        run: |
+          xcodebuild $XCODE_FLAGS test -sdk ${{ matrix.sdk }} \
+            -destination "name=${{ matrix.destination }}" | xcbeautify --renderer github-actions

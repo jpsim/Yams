@@ -36,8 +36,15 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v6.0.2
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-version: 1.x
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+          # Pull requests reuse the cache from main
+          cache-save: ${{ github.event_name != 'pull_request' }}
       - name: Apple tests
-        run: bazelisk test //Tests/...
+        run: bazel test //Tests/...
   Linux:
     strategy:
       matrix:
@@ -61,9 +68,13 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1.13.0
         with:
           arch: x64
-      - uses: bazel-contrib/setup-bazel@0.19.0
+      - uses: bazel-contrib/setup-bazel@0.19.2
         with:
           bazelisk-version: 1.x
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+          # Pull requests reuse the cache from main
+          cache-save: ${{ github.event_name != 'pull_request' }}
       - name: Yams tests
         # The fixture tests read files relative to the runfiles directory.
         run: bazel.exe test --enable_runfiles //Tests:UnitTests
