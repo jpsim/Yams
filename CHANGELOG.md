@@ -2,9 +2,35 @@
 
 ##### Bug Fixes
 
+* Preserve precision when encoding `Double` and `Float` values with
+  `YAMLEncoder`. Values that previously lost precision may now be written in
+  decimal rather than scientific notation, for example `0.3333333333333333`
+  instead of `3.33333333333333e-1`.  
+  [babyakd](https://github.com/babyakd)
+  [#503](https://github.com/jpsim/Yams/issues/503)
+
+* Fix encoding of `Date` values before 2001-01-01 that have fractional
+  seconds. They were written one second late with a negative fraction,
+  such as `1969-12-31T23:59:59.-5Z`, which does not load back.  
+  [signingoff-dubey](https://github.com/signingoff-dubey)
+  [#502](https://github.com/jpsim/Yams/issues/502)
+
+* Fix `-0` and `+0` integer scalars failing to construct as `Int`.  
+  [signingoff-dubey](https://github.com/signingoff-dubey)
+  [#499](https://github.com/jpsim/Yams/issues/499)
+
 * Keep a leading U+FEFF when loading string scalars.  
   [signingoff-dubey](https://github.com/signingoff-dubey)
   [#498](https://github.com/jpsim/Yams/issues/498)
+
+## 6.3.1
+
+##### Bug Fixes
+
+* Work around a conflict between the `_float` and `_Builtin_float` modules
+  when building for Windows with recent Swift toolchains.  
+  [Vladimir Kukushkin](https://github.com/kukushechkin)
+  [#497](https://github.com/jpsim/Yams/pull/497)
 
 ## 6.3.0
 

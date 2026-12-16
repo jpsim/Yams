@@ -314,6 +314,9 @@ private extension FixedWidthInteger where Self: SexagesimalConvertible {
         ]
 
         let scalar = scalarWithSign.dropFirst(hasSign ? 1 : 0)
+        if scalar == "0" {
+            return 0
+        }
         for (prefix, radix) in prefixToRadix where scalar.hasPrefix(prefix) {
             return Self(signPrefix + scalar.dropFirst(prefix.count), radix: radix)
         }

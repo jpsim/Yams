@@ -113,6 +113,8 @@ final class EncoderTests: XCTestCase, @unchecked Sendable { // swiftlint:disable
 
     func testEncodingDateMillisecondsSince1970() {
         _testRoundTrip(of: Date(timeIntervalSince1970: 1000.0), expectedYAML: "1970-01-01T00:16:40Z\n")
+        _testRoundTrip(of: Date(timeIntervalSince1970: 1000.25), expectedYAML: "1970-01-01T00:16:40.25Z\n")
+        _testRoundTrip(of: Date(timeIntervalSince1970: -1.5), expectedYAML: "1969-12-31T23:59:58.5Z\n")
     }
 
     // MARK: - Data Tests
@@ -200,6 +202,8 @@ final class EncoderTests: XCTestCase, @unchecked Sendable { // swiftlint:disable
 
         _testFloatingPoint(type: Float.self)
         _testFloatingPoint(type: Double.self)
+        _testRoundTrip(of: 1.0 / 3.0)
+        _testRoundTrip(of: Float(16_777_216))
 
         // Can't YAML encode empty string as valid YAML Document?
 //            _testRoundTrip(of: "")
