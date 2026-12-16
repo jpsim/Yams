@@ -350,7 +350,7 @@
 user info mapping. Similar to <code>Foundation.JSONDecoder</code>.</p>
 
               <div class="slightly-smaller">
-                <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L13-L104">Show on GitHub</a>
+                <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L13-L134">Show on GitHub</a>
               </div>
           </div>
         </section>
@@ -754,6 +754,72 @@ user info mapping. Similar to <code>Foundation.JSONDecoder</code>.</p>
                 <li class="item">
                   <div>
                     <code>
+                    <a name="/s:4Yams11YAMLDecoderC9decodeAll_4from8userInfoSayxGxm_SSSDys010CodingUserG3KeyVypGtKSeRzlF"></a>
+                    <a name="//apple_ref/swift/Method/decodeAll(_:from:userInfo:)" class="dashAnchor"></a>
+                    <a class="token" href="#/s:4Yams11YAMLDecoderC9decodeAll_4from8userInfoSayxGxm_SSSDys010CodingUserG3KeyVypGtKSeRzlF">decodeAll(_:<wbr>from:<wbr>userInfo:<wbr>)</a>
+                    </code>
+                  </div>
+                  <div class="height-container">
+                    <div class="pointer-container"></div>
+                    <section class="section">
+                      <div class="pointer"></div>
+                      <div class="abstract">
+                        <p>Decodes each document in a YAML stream as the same type, in document order.
+An empty stream returns an empty array. A parse or decoding error in any
+document throws rather than returning a partial result.</p>
+
+                      </div>
+                      <div class="declaration">
+                        <h4>Declaration</h4>
+                        <div class="language">
+                          <p class="aside-title">Swift</p>
+                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">func</span> <span class="n">decodeAll</span><span class="o">&lt;</span><span class="kt">T</span><span class="p">:</span> <span class="kt">Swift</span><span class="o">.</span><span class="kt">Decodable</span><span class="o">&gt;</span><span class="p">(</span><span class="n">_</span> <span class="nv">type</span><span class="p">:</span> <span class="kt">T</span><span class="o">.</span><span class="k">Type</span> <span class="o">=</span> <span class="kt">T</span><span class="o">.</span><span class="k">self</span><span class="p">,</span>
+                                          <span class="n">from</span> <span class="nv">yaml</span><span class="p">:</span> <span class="kt">String</span><span class="p">,</span>
+                                          <span class="nv">userInfo</span><span class="p">:</span> <span class="p">[</span><span class="kt">CodingUserInfoKey</span><span class="p">:</span> <span class="kt">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">[:])</span> <span class="k">throws</span> <span class="o">-&gt;</span> <span class="p">[</span><span class="kt">T</span><span class="p">]</span></code></pre>
+
+                        </div>
+                      </div>
+                      <div class="slightly-smaller">
+                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L102-L117">Show on GitHub</a>
+                      </div>
+                    </section>
+                  </div>
+                </li>
+                <li class="item">
+                  <div>
+                    <code>
+                    <a name="/s:4Yams11YAMLDecoderC9decodeAll_4from8userInfoSayxGxm_10Foundation4DataVSDys010CodingUserG3KeyVypGtKSeRzlF"></a>
+                    <a name="//apple_ref/swift/Method/decodeAll(_:from:userInfo:)" class="dashAnchor"></a>
+                    <a class="token" href="#/s:4Yams11YAMLDecoderC9decodeAll_4from8userInfoSayxGxm_10Foundation4DataVSDys010CodingUserG3KeyVypGtKSeRzlF">decodeAll(_:<wbr>from:<wbr>userInfo:<wbr>)</a>
+                    </code>
+                  </div>
+                  <div class="height-container">
+                    <div class="pointer-container"></div>
+                    <section class="section">
+                      <div class="pointer"></div>
+                      <div class="abstract">
+                        <p>Decodes a YAML document stream from data in the decoder&rsquo;s configured encoding.</p>
+
+                      </div>
+                      <div class="declaration">
+                        <h4>Declaration</h4>
+                        <div class="language">
+                          <p class="aside-title">Swift</p>
+                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">func</span> <span class="n">decodeAll</span><span class="o">&lt;</span><span class="kt">T</span><span class="p">:</span> <span class="kt">Swift</span><span class="o">.</span><span class="kt">Decodable</span><span class="o">&gt;</span><span class="p">(</span><span class="n">_</span> <span class="nv">type</span><span class="p">:</span> <span class="kt">T</span><span class="o">.</span><span class="k">Type</span> <span class="o">=</span> <span class="kt">T</span><span class="o">.</span><span class="k">self</span><span class="p">,</span>
+                                          <span class="n">from</span> <span class="nv">yamlData</span><span class="p">:</span> <span class="kt">Data</span><span class="p">,</span>
+                                          <span class="nv">userInfo</span><span class="p">:</span> <span class="p">[</span><span class="kt">CodingUserInfoKey</span><span class="p">:</span> <span class="kt">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">[:])</span> <span class="k">throws</span> <span class="o">-&gt;</span> <span class="p">[</span><span class="kt">T</span><span class="p">]</span></code></pre>
+
+                        </div>
+                      </div>
+                      <div class="slightly-smaller">
+                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L120-L127">Show on GitHub</a>
+                      </div>
+                    </section>
+                  </div>
+                </li>
+                <li class="item">
+                  <div>
+                    <code>
                     <a name="/s:4Yams11YAMLDecoderC8encodingAA6ParserC8EncodingOvp"></a>
                     <a name="//apple_ref/swift/Property/encoding" class="dashAnchor"></a>
                     <a class="token" href="#/s:4Yams11YAMLDecoderC8encodingAA6ParserC8EncodingOvp">encoding</a>
@@ -777,7 +843,7 @@ user info mapping. Similar to <code>Foundation.JSONDecoder</code>.</p>
                         </div>
                       </div>
                       <div class="slightly-smaller">
-                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L101-L103">Show on GitHub</a>
+                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L131-L133">Show on GitHub</a>
                       </div>
                     </section>
                   </div>
@@ -819,7 +885,7 @@ user info mapping. Similar to <code>Foundation.JSONDecoder</code>.</p>
                         </div>
                       </div>
                       <div class="slightly-smaller">
-                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L548">Show on GitHub</a>
+                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L577">Show on GitHub</a>
                       </div>
                     </section>
                   </div>
@@ -848,7 +914,7 @@ user info mapping. Similar to <code>Foundation.JSONDecoder</code>.</p>
                         </div>
                       </div>
                       <div class="slightly-smaller">
-                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L550-L552">Show on GitHub</a>
+                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L579-L581">Show on GitHub</a>
                       </div>
                     </section>
                   </div>
@@ -940,7 +1006,7 @@ user info mapping. Similar to <code>Foundation.JSONDecoder</code>.</p>
                         <p>A value of the specified type, if the decoder can parse the data.</p>
                       </div>
                       <div class="slightly-smaller">
-                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L571-L575">Show on GitHub</a>
+                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L600-L604">Show on GitHub</a>
                       </div>
                     </section>
                   </div>
@@ -1022,7 +1088,7 @@ user info mapping. Similar to <code>Foundation.JSONDecoder</code>.</p>
                         <p>A value of the specified type, if the decoder can parse the data.</p>
                       </div>
                       <div class="slightly-smaller">
-                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L586-L592">Show on GitHub</a>
+                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L615-L621">Show on GitHub</a>
                       </div>
                     </section>
                   </div>
@@ -1128,7 +1194,7 @@ user info mapping. Similar to <code>Foundation.JSONDecoder</code>.</p>
                         <p>A value of the specified type, if the decoder can parse the data.</p>
                       </div>
                       <div class="slightly-smaller">
-                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L606-L619">Show on GitHub</a>
+                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L635-L648">Show on GitHub</a>
                       </div>
                     </section>
                   </div>
@@ -1223,7 +1289,7 @@ user info mapping. Similar to <code>Foundation.JSONDecoder</code>.</p>
                         <p>A value of the specified type, if the decoder can parse the data.</p>
                       </div>
                       <div class="slightly-smaller">
-                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L631-L638">Show on GitHub</a>
+                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L660-L667">Show on GitHub</a>
                       </div>
                     </section>
                   </div>
@@ -1333,7 +1399,7 @@ user info mapping. Similar to <code>Foundation.JSONDecoder</code>.</p>
                         <p>Returns the decoded type <code>T</code>.</p>
                       </div>
                       <div class="slightly-smaller">
-                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L653-L660">Show on GitHub</a>
+                        <a href="https://github.com/jpsim/Yams/tree/main/Sources/Yams/Decoder.swift#L682-L689">Show on GitHub</a>
                       </div>
                     </section>
                   </div>
