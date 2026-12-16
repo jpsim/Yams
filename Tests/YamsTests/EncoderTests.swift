@@ -202,6 +202,8 @@ final class EncoderTests: XCTestCase, @unchecked Sendable { // swiftlint:disable
 
         _testFloatingPoint(type: Float.self)
         _testFloatingPoint(type: Double.self)
+        _testRoundTrip(of: 1.0 / 3.0)
+        _testRoundTrip(of: Float(16_777_216))
 
         // Can't YAML encode empty string as valid YAML Document?
 //            _testRoundTrip(of: "")

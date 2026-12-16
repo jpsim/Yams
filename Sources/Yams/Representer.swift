@@ -337,16 +337,15 @@ extension Float: YAMLEncodable {
     }
 }
 
-private extension FloatingPoint where Self: CVarArg {
+private extension FloatingPoint where Self: CVarArg & LosslessStringConvertible {
     var formattedStringForCodable: String {
         // Since `NumberFormatter` creates a string with insufficient precision for Decode,
         // it uses with `String(format:...)`
         let string = String(format: "%.*g", DBL_DECIMAL_DIG, self)
-        // "%*.g" does not use scientific notation if the exponent is less than –4.
-        // So fallback to using `NumberFormatter` if string does not uses scientific notation.
-        guard string.lazy.suffix(5).contains("e") else {
-            return doubleFormatter.string(for: self)!.replacingOccurrences(of: "+-", with: "-")
-        }
-        return string
+        guard !string.lazy.suffix(5).contains("e") else { return string }
+
+        // Keep the scientific representation unless rounding changes the value.
+        let formatted = doubleFormatter.string(for: self)!.replacingOccurrences(of: "+-", with: "-")
+        return isFinite && Self(formatted) != self ? description : formatted
     }
 }
