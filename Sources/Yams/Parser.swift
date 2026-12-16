@@ -450,6 +450,7 @@ private class Event {
                                          count: event.data.scalar.length)
         // libYAML converts scalar characters into UTF8 if input is other than YAML_UTF8_ENCODING
         // `String(bytes:encoding:)` would strip a leading U+FEFF, so decode directly.
+        // swiftlint:disable:next optional_data_string_conversion
         return String(decoding: buffer, as: UTF8.self)
     }
 

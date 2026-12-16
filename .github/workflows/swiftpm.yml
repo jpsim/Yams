@@ -80,7 +80,8 @@ jobs:
     name: Android with Swift ${{ matrix.tag }}
     strategy:
       matrix:
-        tag: ['6.4']
+        # swift-android-action needs the full version number
+        tag: ['6.4.4']
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6.0.2
