@@ -1,6 +1,16 @@
 ## Main
 
+##### Breaking
+
+* Bazel builds now require Bazel 8 or later and `rules_swift` 4.  
+  [Keith Smiley](https://github.com/keith)
+  [#489](https://github.com/jpsim/Yams/pull/489)
+
 ##### Enhancements
+
+* Support building with Bazel on Windows.  
+  [Keith Smiley](https://github.com/keith)
+  [#489](https://github.com/jpsim/Yams/pull/489)
 
 * Decode all documents in a YAML stream with `YAMLDecoder.decodeAll`.  
   [Akshay Kumar Sharma](https://github.com/akzarma)

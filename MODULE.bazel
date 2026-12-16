@@ -1,6 +1,7 @@
 module(
     name = "yams",
     version = "6.3.1",
+    bazel_compatibility = [">=8.0.0"],
     compatibility_level = 1,
 )
 

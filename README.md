@@ -42,17 +42,11 @@ Add `.package(url: "https://github.com/jpsim/Yams.git", from: "6.3.1")` to your
 
 ### Bazel
 
-In your WORKSPACE file
+Yams is in the [Bazel Central Registry](https://registry.bazel.build/modules/yams)
+and requires Bazel 8 or later. Add this to your `MODULE.bazel` file:
 
-```WORKSPACE
-YAMS_GIT_SHA = "SOME_SHA"
-http_archive(
-    name = "com_github_jpsim_yams",
-    urls = [
-        "https://github.com/jpsim/Yams/archive/%s.zip" % YAMS_GIT_SHA,
-    ],
-    strip_prefix = "Yams-%s" % YAMS_GIT_SHA,
-)
+```starlark
+bazel_dep(name = "yams", version = "6.3.1")
 ```
 
 ## Usage
