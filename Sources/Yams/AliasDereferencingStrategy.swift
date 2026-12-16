@@ -42,6 +42,25 @@ public class BasicAliasDereferencingStrategy: AliasDereferencingStrategy {
     }
 }
 
+/// Scopes a strategy to one YAML document. Anchor names can be reused by later documents, and strategies can be
+/// neither copied nor reset, so values the underlying strategy cached before this document must not be read.
+internal final class DocumentAliasDereferencingStrategy: AliasDereferencingStrategy {
+    private let base: AliasDereferencingStrategy
+    private var recordedAnchors: Set<Anchor> = []
+
+    init(_ base: AliasDereferencingStrategy) {
+        self.base = base
+    }
+
+    subscript(_ key: Anchor) -> Value? {
+        get { recordedAnchors.contains(key) ? base[key] : nil }
+        set {
+            recordedAnchors.insert(key)
+            base[key] = newValue
+        }
+    }
+}
+
 extension CodingUserInfoKey {
     internal static let aliasDereferencingStrategy = Self(rawValue: "aliasDereferencingStrategy")!
 }

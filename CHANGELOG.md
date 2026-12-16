@@ -1,5 +1,11 @@
 ## Main
 
+##### Enhancements
+
+* Decode all documents in a YAML stream with `YAMLDecoder.decodeAll`.  
+  [Akshay Kumar Sharma](https://github.com/akzarma)
+  [#267](https://github.com/jpsim/Yams/issues/267)
+
 ##### Bug Fixes
 
 * Preserve precision when encoding `Double` and `Float` values with
@@ -29,6 +35,12 @@
   `amd64`.  
   [Ka Ho Ng](https://github.com/khng300)
   [#434](https://github.com/jpsim/Yams/pull/434)
+
+* Fix aliases resolving to anchors from earlier documents in a YAML stream.
+  They now fail as undefined aliases, including in `load_all`, which stops at
+  the alias and sets `error` on the returned sequence.  
+  [Akshay Kumar Sharma](https://github.com/akzarma)
+  [#496](https://github.com/jpsim/Yams/pull/496)
 
 ## 6.3.1
 
