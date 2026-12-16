@@ -15,6 +15,22 @@ We follow the same syntax as [CocoaPods' `CHANGELOG.md`](https://github.com/Coco
    per line. Usually just one.
 5. All `CHANGELOG.md` content is hard-wrapped at 80 characters.
 
+## Updating libyaml
+
+`Sources/CYaml` is a vendored copy of [libyaml](https://github.com/yaml/libyaml)
+0.2.7 (tag `0.2.7`, commit `1ebd83d`), without `dumper.c` and `loader.c`, which
+Yams doesn't use. Files match upstream except for these local changes:
+
+* `include/yaml.h`: the standard library includes are above the `extern "C"`
+  block, so that Yams can be imported with C++ interoperability enabled.
+* `src/api.c`: `yaml_get_version_string` and `yaml_get_version` are removed,
+  because they need version macros that upstream's build system defines.
+* `src/api.c` and `src/scanner.c`: `#pragma clang diagnostic` lines silence
+  `-Wshorten-64-to-32` warnings.
+
+When updating, copy the upstream files, reapply these changes, and update this
+section.
+
 ## Updating CI Jobs
 
 CI jobs for the latest official Swift and Xcode releases should be kept
