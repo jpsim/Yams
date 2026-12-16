@@ -37,7 +37,7 @@ cmake --build /path/to/build
 
 ### Swift Package Manager
 
-Add `.package(url: "https://github.com/jpsim/Yams.git", from: "6.4.0")` to your
+Add `.package(url: "https://github.com/jpsim/Yams.git", from: "6.4.1")` to your
 `Package.swift` file's `dependencies`.
 
 ### Bazel
@@ -46,7 +46,7 @@ Yams is in the [Bazel Central Registry](https://registry.bazel.build/modules/yam
 and requires Bazel 8 or later. Add this to your `MODULE.bazel` file:
 
 ```starlark
-bazel_dep(name = "yams", version = "6.4.0")
+bazel_dep(name = "yams", version = "6.4.1")
 ```
 
 ## Usage
