@@ -6,6 +6,9 @@
   `YamlError.scanner` instead of `YamlError.parser`.  
   [JP Simard](https://github.com/jpsim)
 
+* Parse nested collections without recursion, which uses less stack space.  
+  [JP Simard](https://github.com/jpsim)
+
 ## 6.4.0
 
 ##### Breaking
