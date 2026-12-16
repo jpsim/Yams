@@ -21,7 +21,11 @@ final class NodeTests: XCTestCase, @unchecked Sendable {
         let finished = expectation(description: "finished")
         let thread = Thread {
             for yaml in documents {
-                XCTAssertNoThrow(try Yams.compose(yaml: yaml))
+                do {
+                    _ = try Yams.compose(yaml: yaml)
+                } catch {
+                    XCTFail("\(error)")
+                }
             }
             finished.fulfill()
         }
