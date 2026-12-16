@@ -15,6 +15,10 @@
   [signingoff-dubey](https://github.com/signingoff-dubey)
   [#502](https://github.com/jpsim/Yams/issues/502)
 
+* Fix `-0` and `+0` integer scalars failing to construct as `Int`.  
+  [signingoff-dubey](https://github.com/signingoff-dubey)
+  [#499](https://github.com/jpsim/Yams/issues/499)
+
 ## 6.3.1
 
 ##### Bug Fixes
