@@ -301,18 +301,34 @@ private extension Parser {
         return node
     }
 
-    func loadNode(from event: Event) throws -> Node {
-        switch event.type {
-        case YAML_ALIAS_EVENT:
-            return try loadAlias(from: event)
-        case YAML_SCALAR_EVENT:
-            return try loadScalar(from: event)
-        case YAML_SEQUENCE_START_EVENT:
-            return try loadSequence(from: event)
-        case YAML_MAPPING_START_EVENT:
-            return try loadMapping(from: event)
-        default:
-            fatalError("unreachable")
+    /// Builds nested collections with an explicit stack rather than recursion, so that
+    /// nesting depth isn't limited by the size of the thread's stack.
+    func loadNode(from firstEvent: Event) throws -> Node {
+        var openCollections = [(start: Event, children: [Node])]()
+        var event = firstEvent
+        while true {
+            let node: Node
+            switch event.type {
+            case YAML_ALIAS_EVENT:
+                node = try loadAlias(from: event)
+            case YAML_SCALAR_EVENT:
+                node = try loadScalar(from: event)
+            case YAML_SEQUENCE_START_EVENT, YAML_MAPPING_START_EVENT:
+                openCollections.append((event, []))
+                event = try parse()
+                continue
+            case YAML_SEQUENCE_END_EVENT:
+                let (start, children) = openCollections.removeLast()
+                node = makeSequence(children, from: start, to: event)
+            case YAML_MAPPING_END_EVENT:
+                let (start, children) = openCollections.removeLast()
+                node = try makeMapping(children, from: start, to: event)
+            default:
+                fatalError("unreachable")
+            }
+            guard !openCollections.isEmpty else { return node }
+            openCollections[openCollections.count - 1].children.append(node)
+            event = try parse()
         }
     }
 
@@ -358,39 +374,25 @@ private extension Parser {
         return node
     }
 
-    func loadSequence(from firstEvent: Event) throws -> Node {
-        var array = [Node]()
-        var event = try parse()
-        while event.type != YAML_SEQUENCE_END_EVENT {
-            array.append(try loadNode(from: event))
-            event = try parse()
-        }
+    func makeSequence(_ children: [Node], from firstEvent: Event, to lastEvent: Event) -> Node {
         let anchor = firstEvent.sequenceAnchor
-        let node = Node.sequence(.init(array,
+        let node = Node.sequence(.init(children,
                                        tag(firstEvent.sequenceTag),
-                                       event.sequenceStyle,
+                                       lastEvent.sequenceStyle,
                                        firstEvent.startMark,
                                        anchor))
         register(anchor: anchor, to: node)
         return node
     }
 
-    func loadMapping(from firstEvent: Event) throws -> Node {
-        var pairs = [(Node, Node)]()
-        var event = try parse()
-        while event.type != YAML_MAPPING_END_EVENT {
-            let key = try loadNode(from: event)
-            event = try parse()
-            let value = try loadNode(from: event)
-            pairs.append((key, value))
-            event = try parse()
-        }
-        let keys = pairs.map { $0.0 }
-        try checkDuplicates(mappingKeys: keys)
+    /// `children` alternates between keys and values.
+    func makeMapping(_ children: [Node], from firstEvent: Event, to lastEvent: Event) throws -> Node {
+        let pairs = stride(from: 0, to: children.count, by: 2).map { (children[$0], children[$0 + 1]) }
+        try checkDuplicates(mappingKeys: pairs.map { $0.0 })
         let anchor = firstEvent.mappingAnchor
         let node = Node.mapping(.init(pairs,
                                       tag(firstEvent.mappingTag),
-                                      event.mappingStyle,
+                                      lastEvent.mappingStyle,
                                       firstEvent.startMark,
                                       anchor))
         register(anchor: anchor, to: node)

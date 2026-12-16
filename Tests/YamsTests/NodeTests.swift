@@ -12,6 +12,24 @@ import Yams
 
 final class NodeTests: XCTestCase, @unchecked Sendable {
 
+    func testComposeDeeplyNestedNodesOnSmallStack() {
+        let depth = 900
+        let documents = [
+            String(repeating: "[", count: depth) + String(repeating: "]", count: depth),
+            String(repeating: "{a: ", count: depth) + "b" + String(repeating: "}", count: depth)
+        ]
+        let finished = expectation(description: "finished")
+        let thread = Thread {
+            for yaml in documents {
+                XCTAssertNoThrow(try Yams.compose(yaml: yaml))
+            }
+            finished.fulfill()
+        }
+        thread.stackSize = 512 * 1024
+        thread.start()
+        wait(for: [finished], timeout: 60)
+    }
+
     func testExpressibleByArrayLiteral() {
         let sequence: Node = [
             Node("1"),
