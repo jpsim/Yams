@@ -51,6 +51,30 @@ final class NodeDecoderTests: XCTestCase {
         XCTAssertEqual(try YAMLDecoder().decodeAll([Int].self, from: yaml), [[1, 1], [2, 2]])
     }
 
+    func testDecodeAllScopesAliasDereferencingStrategyToEachDocument() throws {
+        final class CustomStrategy: AliasDereferencingStrategy {
+            private var values: [Anchor: Value] = [:]
+            private(set) var hits = 0
+            subscript(_ key: Anchor) -> Value? {
+                get {
+                    if values[key] != nil { hits += 1 }
+                    return values[key]
+                }
+                set { values[key] = newValue }
+            }
+        }
+        let yaml = "--- [&value 1, *value]\n--- [&value 2, *value]"
+        let custom = CustomStrategy()
+        let strategies: [AliasDereferencingStrategy] = [BasicAliasDereferencingStrategy(), custom]
+        for strategy in strategies {
+            let decoder = YAMLDecoder()
+            decoder.options.aliasDereferencingStrategy = strategy
+            XCTAssertEqual(try decoder.decodeAll([Int].self, from: yaml), [[1, 1], [2, 2]])
+        }
+        // The caller's strategy is still used for the alias in each document.
+        XCTAssertEqual(custom.hits, 2)
+    }
+
     func testDecodeAllReportsErrorsAfterAValidDocument() {
         let decoder = YAMLDecoder()
         XCTAssertThrowsError(try decoder.decodeAll(Int.self, from: "--- 1\n--- [")) { error in

@@ -103,9 +103,14 @@ public class YAMLDecoder {
                                                from yaml: String,
                                                userInfo: [CodingUserInfoKey: Any] = [:]) throws -> [T] {
         try withParser(for: yaml) { parser in
+            let decoder = YAMLDecoder()
+            decoder.options = options
             var documents: [T] = []
             while let node = try parser.nextRoot() {
-                documents.append(try decode(type, from: node, userInfo: userInfo))
+                // Aliases can only refer to anchors in their own document.
+                decoder.options.aliasDereferencingStrategy = options.aliasDereferencingStrategy
+                    .map { DocumentAliasDereferencingStrategy($0) }
+                documents.append(try decoder.decode(type, from: node, userInfo: userInfo))
             }
             return documents
         }
