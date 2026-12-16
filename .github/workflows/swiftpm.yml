@@ -28,12 +28,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  Xcode_Sequoia:
-    name: macOS 15 with Xcode ${{ matrix.xcode_version }}
+  macOS:
+    name: macOS with Xcode ${{ matrix.xcode_version }}
     strategy:
       matrix:
-        xcode_version: ['16.4']
-    runs-on: macos-15
+        include:
+          - runner: macos-15
+            xcode_version: '16.4'
+          - runner: macos-26
+            xcode_version: '26.6'
+          - runner: xcode-27
+            xcode_version: '27.1'
+    runs-on: ${{ matrix.runner }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode_version }}.app
     steps:
@@ -42,24 +48,11 @@ jobs:
       - run: YAMS_DEFAULT_ENCODING=UTF16 swift test --parallel
       - run: YAMS_DEFAULT_ENCODING=UTF8 swift test --parallel
 
-  Xcode_Tahoe:
-    name: macOS 26 with Xcode ${{ matrix.xcode_version }}
-    strategy:
-      matrix:
-        xcode_version: ['26.5']
-    runs-on: macos-26
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode_version }}.app
-    steps:
-      - uses: actions/checkout@v6.0.2
-      - run: swift -version
-      - run: YAMS_DEFAULT_ENCODING=UTF16 swift test --parallel
-      - run: YAMS_DEFAULT_ENCODING=UTF8 swift test --parallel
   Linux:
     name: Linux with Swift ${{ matrix.tag }}
     strategy:
       matrix:
-        tag: ['5.7', '5.8', '5.9', '5.10', '6.0', '6.1', '6.3.2']
+        tag: ['5.7', '5.10', '6.0', '6.3', '6.4']
     runs-on: ubuntu-latest
     container:
       image: swift:${{ matrix.tag }}
@@ -73,10 +66,10 @@ jobs:
     runs-on: windows-latest
     strategy:
       matrix:
-        swift_version: ['6.2', '6.3.2']
+        swift_version: ['6.3', '6.4']
     steps:
       - uses: actions/checkout@v6.0.2
-      - uses: SwiftyLab/setup-swift@v1.14.0
+      - uses: SwiftyLab/setup-swift@v1.14.2
         with:
           swift-version: ${{ matrix.swift_version }}
       - name: Build
@@ -87,7 +80,7 @@ jobs:
     name: Android with Swift ${{ matrix.tag }}
     strategy:
       matrix:
-        tag: ['6.3']
+        tag: ['6.4']
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6.0.2
