@@ -36,6 +36,11 @@ final class RepresenterTests: XCTestCase, @unchecked Sendable {
             let date = timestamp( 0, 2001, 12, 15, 02, 59, 43, 0.1)
             XCTAssertEqual(try Node(date), "2001-12-15T02:59:43.1Z")
         }
+        do { // fractional seconds before the reference date (2001-01-01)
+            XCTAssertEqual(try Node(Date(timeIntervalSince1970: -1.5)), "1969-12-31T23:59:58.5Z")
+            XCTAssertEqual(try Node(Date(timeIntervalSince1970: 1000.25)), "1970-01-01T00:16:40.25Z")
+            XCTAssertEqual(try Node(Date(timeIntervalSinceReferenceDate: -0.75)), "2000-12-31T23:59:59.25Z")
+        }
     }
 
     func testDouble() throws {

@@ -144,8 +144,10 @@ private extension TimeInterval {
     ///
     /// - returns: Tuple of integral part and converted fractional part
     func separateFractionalSecond(withPrecision precision: Int) -> (integral: TimeInterval, fractional: Int) {
-        var integral = 0.0
-        let fractional = modf(self, &integral)
+        // Round down, not toward zero: dates before the reference date (2001-01-01) have a
+        // negative interval, and their fraction must still count forward from the second.
+        let integral = floor(self)
+        let fractional = self - integral
 
         let radix = pow(10.0, Double(precision))
 
@@ -335,16 +337,15 @@ extension Float: YAMLEncodable {
     }
 }
 
-private extension FloatingPoint where Self: CVarArg {
+private extension FloatingPoint where Self: CVarArg & LosslessStringConvertible {
     var formattedStringForCodable: String {
         // Since `NumberFormatter` creates a string with insufficient precision for Decode,
         // it uses with `String(format:...)`
         let string = String(format: "%.*g", DBL_DECIMAL_DIG, self)
-        // "%*.g" does not use scientific notation if the exponent is less than –4.
-        // So fallback to using `NumberFormatter` if string does not uses scientific notation.
-        guard string.lazy.suffix(5).contains("e") else {
-            return doubleFormatter.string(for: self)!.replacingOccurrences(of: "+-", with: "-")
-        }
-        return string
+        guard !string.lazy.suffix(5).contains("e") else { return string }
+
+        // Keep the scientific representation unless rounding changes the value.
+        let formatted = doubleFormatter.string(for: self)!.replacingOccurrences(of: "+-", with: "-")
+        return isFinite && Self(formatted) != self ? description : formatted
     }
 }
