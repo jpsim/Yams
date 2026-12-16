@@ -25,6 +25,17 @@
   [signingoff-dubey](https://github.com/signingoff-dubey)
   [#499](https://github.com/jpsim/Yams/issues/499)
 
+* Keep a leading U+FEFF when loading string scalars. Unquoted values that
+  start with a stray U+FEFF, such as a number, now load as a `String` that
+  includes it.  
+  [signingoff-dubey](https://github.com/signingoff-dubey)
+  [#498](https://github.com/jpsim/Yams/issues/498)
+
+* Fix CMake builds on hosts that report their architecture as lowercase
+  `amd64`.  
+  [Ka Ho Ng](https://github.com/khng300)
+  [#434](https://github.com/jpsim/Yams/pull/434)
+
 ## 6.3.1
 
 ##### Bug Fixes
