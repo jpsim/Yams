@@ -160,11 +160,11 @@ final class ConstructorTests: XCTestCase, @unchecked Sendable { // swiftlint:dis
 
     func testSignedZero() throws {
         for sign in ["+", "-"] {
-            let value = try Yams.load(yaml: "k: \(sign)0\n") as? [String: Any]
-            XCTAssertEqual(value?["k"] as? Int, 0)
+            let value = try Yams.load(yaml: "key: \(sign)0\n") as? [String: Any]
+            XCTAssertEqual(value?["key"] as? Int, 0)
         }
-        struct Wrapper: Decodable { let k: Int }
-        XCTAssertEqual(try YAMLDecoder().decode(Wrapper.self, from: "k: -0\n").k, 0)
+        struct Wrapper: Decodable { let key: Int }
+        XCTAssertEqual(try YAMLDecoder().decode(Wrapper.self, from: "key: -0\n").key, 0)
     }
 
     func testMap() throws {
