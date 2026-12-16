@@ -48,12 +48,14 @@ public final class Constructor {
             if let method = mappingMap[node.tag.name], let result = method(mapping) {
                 return result
             }
-            return [AnyHashable: Any]._construct_mapping(from: mapping)
+            return [AnyHashable: Any].private_construct_mapping(from: mapping)
         case .sequence(let sequence):
             if let method = sequenceMap[node.tag.name], let result = method(sequence) {
                 return result
             }
             return [Any].construct_seq(from: sequence)
+        case .alias:
+            preconditionFailure("Aliases should be resolved before construction")
         }
     }
 
@@ -66,10 +68,10 @@ public final class Constructor {
 
 extension Constructor {
     /// The default `Constructor` to be used with APIs where none is explicitly provided.
-    public static let `default` = Constructor()
+    public static var `default`: Constructor { .init() }
 
     /// The default `Tag.Name` to `Node.Scalar` map.
-    public static let defaultScalarMap: ScalarMap = [
+    public static var defaultScalarMap: ScalarMap { [
         // Failsafe Schema
         .str: String.construct,
         // JSON Schema
@@ -80,24 +82,37 @@ extension Constructor {
         // http://yaml.org/type/index.html
         .binary: Data.construct,
         .timestamp: Date.construct
-    ]
+    ] }
 
     /// The default `Tag.Name` to `Node.Mapping` map.
-    public static let defaultMappingMap: MappingMap = [
+    public static var defaultMappingMap: MappingMap { [
         .map: [AnyHashable: Any].construct_mapping,
         // http://yaml.org/type/index.html
         .set: Set<AnyHashable>.construct_set
         // .merge is supported in `[AnyHashable: Any].construct_mapping`.
         // .value is supported in `String.construct` and `[AnyHashable: Any].construct_mapping`.
-    ]
+    ] }
 
     /// The default `Tag.Name` to `Node.Sequence` map.
-    public static let defaultSequenceMap: SequenceMap = [
+    public static var defaultSequenceMap: SequenceMap { [
         .seq: [Any].construct_seq,
         // http://yaml.org/type/index.html
         .omap: [Any].construct_omap,
         .pairs: [Any].construct_pairs
-    ]
+    ] }
+
+    /// `Tag.Name` to `Node.Mapping` map that support `NSMutableDictionary` and `NSMutableSet`.
+    public static var nsMutableMappingMap: MappingMap { [
+      .map: NSMutableDictionary.construct_mapping,
+      .set: NSMutableSet.construct_set
+    ] }
+
+    /// `Tag.Name` to `Node.Sequence` map that support `NSMutableArray`.
+    public static var nsMutableSequenceMap: SequenceMap { [
+      .seq: NSMutableArray.construct_seq,
+      .omap: NSMutableArray.construct_omap,
+      .pairs: NSMutableArray.construct_pairs
+    ] }
 }
 
 // MARK: - ScalarConstructible
@@ -137,6 +152,9 @@ extension Bool: ScalarConstructible {
     ///
     /// - returns: An instance of `Bool`, if one was successfully extracted from the scalar.
     public static func construct(from scalar: Node.Scalar) -> Bool? {
+        if scalar.tag.name == .str {
+            return nil
+        }
         switch scalar.string.lowercased() {
         case "true", "yes", "on":
             return true
@@ -252,12 +270,12 @@ extension ScalarConstructible where Self: FloatingPoint & SexagesimalConvertible
             return nil
         }
 
-        switch scalar.string {
-        case ".inf", ".Inf", ".INF", "+.inf", "+.Inf", "+.INF":
+      switch scalar.string.lowercased() {
+        case ".inf", "+.inf":
             return .infinity
-        case "-.inf", "-.Inf", "-.INF":
+        case "-.inf":
             return -.infinity
-        case ".nan", ".NaN", ".NAN":
+        case ".nan":
             return .nan
         default:
             let string = scalar.string.replacingOccurrences(of: "_", with: "")
@@ -270,7 +288,7 @@ extension ScalarConstructible where Self: FloatingPoint & SexagesimalConvertible
 }
 
 private extension FixedWidthInteger where Self: SexagesimalConvertible {
-    static func _construct(from scalar: Node.Scalar) -> Self? {
+    static func private_construct(from scalar: Node.Scalar) -> Self? {
         guard scalar.style == .any || scalar.style == .plain else {
             return nil
         }
@@ -296,6 +314,9 @@ private extension FixedWidthInteger where Self: SexagesimalConvertible {
         ]
 
         let scalar = scalarWithSign.dropFirst(hasSign ? 1 : 0)
+        if scalar == "0" {
+            return 0
+        }
         for (prefix, radix) in prefixToRadix where scalar.hasPrefix(prefix) {
             return Self(signPrefix + scalar.dropFirst(prefix.count), radix: radix)
         }
@@ -315,7 +336,7 @@ extension Int: ScalarConstructible {
     ///
     /// - returns: An instance of `Int`, if one was successfully extracted from the scalar.
     public static func construct(from scalar: Node.Scalar) -> Int? {
-        return _construct(from: scalar)
+        return private_construct(from: scalar)
     }
 }
 
@@ -328,7 +349,7 @@ extension UInt: ScalarConstructible {
     ///
     /// - returns: An instance of `UInt`, if one was successfully extracted from the scalar.
     public static func construct(from scalar: Node.Scalar) -> UInt? {
-        return _construct(from: scalar)
+        return private_construct(from: scalar)
     }
 }
 
@@ -341,7 +362,7 @@ extension Int64: ScalarConstructible {
     ///
     /// - returns: An instance of `Int64`, if one was successfully extracted from the scalar.
     public static func construct(from scalar: Node.Scalar) -> Int64? {
-        return _construct(from: scalar)
+        return private_construct(from: scalar)
     }
 }
 
@@ -354,7 +375,7 @@ extension UInt64: ScalarConstructible {
     ///
     /// - returns: An instance of `UInt64`, if one was successfully extracted from the scalar.
     public static func construct(from scalar: Node.Scalar) -> UInt64? {
-        return _construct(from: scalar)
+        return private_construct(from: scalar)
     }
 }
 
@@ -418,18 +439,37 @@ extension Dictionary {
     ///
     /// - returns: An instance of `[AnyHashable: Any]`, if one was successfully extracted from the mapping.
     public static func construct_mapping(from mapping: Node.Mapping) -> [AnyHashable: Any]? {
-        return _construct_mapping(from: mapping)
+        return private_construct_mapping(from: mapping)
     }
 }
 
 private extension Dictionary {
-    static func _construct_mapping(from mapping: Node.Mapping) -> [AnyHashable: Any] {
+    static func private_construct_mapping(from mapping: Node.Mapping) -> [AnyHashable: Any] {
         let mapping = mapping.flatten()
         // TODO: YAML supports keys other than str.
         return [AnyHashable: Any](
             mapping.map { (String.construct(from: $0.key)!, mapping.tag.constructor.any(from: $0.value)) },
             uniquingKeysWith: { _, second in second }
         )
+    }
+}
+
+extension NSMutableDictionary {
+    /// Construct an `NSMutableDictionary`, if possible, from the specified mapping.
+    ///
+    /// - parameter mapping: The `Node.Mapping` from which to extract an `NSMutableDictionary`, if possible.
+    ///
+    /// - returns: An instance of `NSMutableDictionary`, if one was successfully extracted from the mapping.
+    public static func construct_mapping(from mapping: Node.Mapping) -> NSMutableDictionary? {
+        let result = NSMutableDictionary()
+        let mapping = mapping.flatten()
+
+        mapping.forEach { key, value in
+            if let keyString = String.construct(from: key) {
+                result[keyString] = mapping.tag.constructor.any(from: value)
+            }
+        }
+        return result
     }
 }
 
@@ -444,6 +484,23 @@ extension Set {
         return Set<AnyHashable>(mapping.map({ String.construct(from: $0.key)! as AnyHashable }))
         // Explicitly declaring the generic parameter as `<AnyHashable>` above is required,
         // because this is inside extension of `Set` and Swift can't infer the type without that.
+    }
+}
+
+extension NSMutableSet {
+    /// Construct an `NSMutableSet`, if possible, from the specified mapping.
+    ///
+    /// - parameter mapping: The `Node.Mapping` from which to extract an `NSMutableSet`, if possible.
+    ///
+    /// - returns: An instance of `NSMutableSet`, if one was successfully extracted from the mapping.
+    public static func construct_set(from mapping: Node.Mapping) -> NSMutableSet? {
+        let result = NSMutableSet()
+        mapping.forEach { key, _ in
+            if let keyString = String.construct(from: key) {
+                result.add(keyString as AnyHashable)
+            }
+        }
+        return result
     }
 }
 
@@ -485,6 +542,52 @@ extension Array {
             guard let (key, value) = subnode.mapping?.first else { return nil }
             return (sequence.tag.constructor.any(from: key), sequence.tag.constructor.any(from: value))
         }
+    }
+}
+
+extension NSMutableArray {
+    /// Construct an NSMutableArray of `Any` from the specified `sequence`.
+    ///
+    /// - parameter sequence: Sequence to convert to `NSMutableArray`.
+    ///
+    /// - returns: NSMutableArray of `Any`.
+    public static func construct_seq(from sequence: Node.Sequence) -> NSMutableArray {
+        let result = NSMutableArray()
+        sequence.forEach { subnode in
+            result.add(sequence.tag.constructor.any(from: subnode))
+        }
+        return result
+    }
+
+    /// Construct an "O-map" (NSMutableArray of `(Any, Any)` tuples) from the specified `sequence`.
+    ///
+    /// - parameter sequence: Sequence to convert to `NSMutableArray`.
+    ///
+    /// - returns: NSMutableArray of `(Any, Any)` tuples.
+    public static func construct_omap(from sequence: Node.Sequence) -> NSMutableArray {
+        let result = NSMutableArray()
+        sequence.forEach { subnode in
+            // TODO: Should raise error if subnode is not mapping or mapping.count != 1
+            if let (key, value) = subnode.mapping?.first {
+                result.add((sequence.tag.constructor.any(from: key), sequence.tag.constructor.any(from: value)))
+            }
+        }
+        return result
+    }
+
+    /// Construct an NSMutableArray of `(Any, Any)` tuples from the specified `sequence`.
+    ///
+    /// - parameter sequence: Sequence to convert to `NSMutableArray`.
+    ///
+    /// - returns: NSMutableArray of `(Any, Any)` tuples.
+    public static func construct_pairs(from sequence: Node.Sequence) -> NSMutableArray {
+        let result = NSMutableArray()
+        sequence.forEach { subnode in
+            if let (key, value) = subnode.mapping?.first {
+                result.add((sequence.tag.constructor.any(from: key), sequence.tag.constructor.any(from: value)))
+            }
+        }
+        return result
     }
 }
 

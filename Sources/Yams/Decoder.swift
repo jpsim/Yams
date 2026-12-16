@@ -11,12 +11,35 @@ import Foundation
 /// `Codable`-style `Decoder` that can be used to decode a `Decodable` type from a given `String` and optional
 /// user info mapping. Similar to `Foundation.JSONDecoder`.
 public class YAMLDecoder {
+    /// Options to use when decoding from YAML.
+    public struct Options {
+        /// Create `YAMLDecoder.Options` with the specified values.
+        public init(encoding: Parser.Encoding = .default,
+                    aliasDereferencingStrategy: AliasDereferencingStrategy? = nil) {
+            self.encoding = encoding
+            self.aliasDereferencingStrategy = aliasDereferencingStrategy
+        }
+
+        /// Encoding
+        public var encoding: Parser.Encoding = .default
+
+        /// Alias dereferencing strategy to use when decoding. Defaults to nil
+        public var aliasDereferencingStrategy: AliasDereferencingStrategy?
+    }
+
+    /// Options to use when decoding from YAML.
+    public var options = Options()
+
     /// Creates a `YAMLDecoder` instance.
     ///
-    /// - parameter encoding: Encoding, `.default` if omitted.
-    public init(encoding: Parser.Encoding = .default) {
-        self.encoding = encoding
+    /// - parameter encoding: String encoding,
+    public convenience init(encoding: Parser.Encoding) {
+        self.init()
+        self.options.encoding = encoding
     }
+
+    /// Creates a `YAMLDecoder` instance.
+    public init() {}
 
     /// Decode a `Decodable` type from a given `Node` and optional user info mapping.
     ///
@@ -30,7 +53,7 @@ public class YAMLDecoder {
     public func decode<T>(_ type: T.Type = T.self,
                           from node: Node,
                           userInfo: [CodingUserInfoKey: Any] = [:]) throws -> T where T: Swift.Decodable {
-        let decoder = _Decoder(referencing: node, userInfo: userInfo)
+        let decoder = _decoder(from: node, userInfo: userInfo)
         let container = try decoder.singleValueContainer()
         return try container.decode(type)
     }
@@ -47,16 +70,11 @@ public class YAMLDecoder {
     public func decode<T>(_ type: T.Type = T.self,
                           from yaml: String,
                           userInfo: [CodingUserInfoKey: Any] = [:]) throws -> T where T: Swift.Decodable {
-        do {
-            let node = try Parser(yaml: yaml, resolver: Resolver([.merge]), encoding: encoding).singleRoot() ?? ""
-            return try self.decode(type, from: node, userInfo: userInfo)
-        } catch let error as DecodingError {
-            throw error
-        } catch {
-            throw DecodingError.dataCorrupted(.init(codingPath: [],
-                                                    debugDescription: "The given data was not valid YAML.",
-                                                    underlyingError: error))
+        let decoded: T = try processYamlNode(type, from: yaml) { [type, userInfo] node in
+            try self.decode(type, from: node, userInfo: userInfo)
         }
+
+        return decoded
     }
 
     /// Decode a `Decodable` type from a given `Data` and optional user info mapping.
@@ -71,15 +89,80 @@ public class YAMLDecoder {
     public func decode<T>(_ type: T.Type = T.self,
                           from yamlData: Data,
                           userInfo: [CodingUserInfoKey: Any] = [:]) throws -> T where T: Swift.Decodable {
-        guard let yamlString = String(data: yamlData, encoding: encoding.swiftStringEncoding) else {
-            throw YamlError.dataCouldNotBeDecoded(encoding: encoding.swiftStringEncoding)
+        guard let yamlString = String(data: yamlData, encoding: options.encoding.swiftStringEncoding) else {
+            throw YamlError.dataCouldNotBeDecoded(encoding: options.encoding.swiftStringEncoding)
         }
 
         return try decode(type, from: yamlString, userInfo: userInfo)
     }
 
     /// Encoding
-    public var encoding: Parser.Encoding
+    @available(*, deprecated, renamed: "options.encoding")
+    public var encoding: Parser.Encoding {
+        options.encoding
+    }
+}
+
+extension YAMLDecoder {
+    /// Constructs a `_Decoder` referencing given YAML node to decode with a provided user info.
+    ///
+    /// - Parameters:
+    ///   - node: YAML Node to decode.
+    ///   - userInfo: Additional key/values which can be used when looking up keys to decode.
+    ///
+    /// - Returns: A constructed `_Decoder` instance.
+    ///
+    /// - Note: This is a single `_Decoder` constructor for decoding `Decodable`
+    ///         and `DecodableWithConfiguration` objects.
+    private func _decoder(from node: Node, userInfo: [CodingUserInfoKey: Any]) -> _Decoder {
+        var finalUserInfo = userInfo
+        if let dealiasingStrategy = options.aliasDereferencingStrategy {
+            finalUserInfo[.aliasDereferencingStrategy] = dealiasingStrategy
+        }
+
+        let decoder = _Decoder(referencing: node, userInfo: finalUserInfo)
+
+        return decoder
+    }
+
+    /// Returns a value of the type you specify, decoded from a YAML object.
+    ///
+    /// - Parameters:
+    ///   - type: The type of the value to decode from the supplied YAML object.
+    ///   - yaml: The YAML object `String` to process.
+    ///   - userInfo: Additional key/values which can be used when looking up keys to decode.
+    ///   - block: A block to decode a given object type from the YAML node with a given user info.
+    ///     Block takes 1 argument:
+    ///     - `node`: The YAML node to process.
+    ///
+    /// - Returns: A value of the specified type, if the decoder can parse the data.
+    ///
+    /// - Note: This is a single parser function for decoding `Decodable` and `DecodableWithConfiguration` objects.
+    private func processYamlNode<T>(
+        _ type: T.Type,
+        from yaml: String,
+        with block: (_ node: Node) throws -> T
+    ) throws -> T {
+        do {
+            let parser = try Parser(yaml: yaml, resolver: Resolver([.merge]), encoding: options.encoding)
+            // ^ the parser holds the references to Anchors while parsing,
+            return try withExtendedLifetime(parser) {
+                // ^ so we hold an explicit reference to the parser during decoding
+                let node = try parser.singleRoot() ?? ""
+                // ^ nodes only have weak references to Anchors (the Anchors would disappear if not held by the parser)
+                return try block(node)
+                // ^ if the decoded type or contained types are YamlAnchorCoding,
+                // those types have taken ownership of Anchors.
+                // Otherwise the Anchors are deallocated when this function exits just like Tag and Mark
+            }
+        } catch let error as DecodingError {
+            throw error
+        } catch {
+            throw DecodingError.dataCorrupted(.init(codingPath: [],
+                                                    debugDescription: "The given data was not valid YAML.",
+                                                    underlyingError: error))
+        }
+    }
 }
 
 private struct _Decoder: Decoder {
@@ -129,6 +212,8 @@ private struct _Decoder: Decoder {
             throw _typeMismatch(at: codingPath, expectation: Node.Scalar.self, reality: mapping)
         case .sequence(let sequence):
             throw _typeMismatch(at: codingPath, expectation: Node.Scalar.self, reality: sequence)
+        case .alias(let alias):
+            throw _typeMismatch(at: codingPath, expectation: Node.Scalar.self, reality: alias)
         }
     }
 }
@@ -140,13 +225,51 @@ private struct _KeyedDecodingContainer<Key: CodingKey>: KeyedDecodingContainerPr
 
     init(decoder: _Decoder, wrapping mapping: Node.Mapping) {
         self.decoder = decoder
-        self.mapping = mapping
+
+        let keys = mapping.keys
+
+        let decodeAnchor: Anchor?
+        let decodeTag: Tag?
+
+        if let anchor = mapping.anchor, keys.contains(.anchorKeyNode) == false {
+            decodeAnchor = anchor
+        } else {
+            decodeAnchor = nil
+        }
+
+        if mapping.tag.name != .implicit && keys.contains(.tagKeyNode) == false {
+            decodeTag = mapping.tag
+        } else {
+            decodeTag = nil
+        }
+
+        switch (decodeAnchor, decodeTag) {
+        case (nil, nil):
+            self.mapping = mapping
+        case (let anchor?, nil):
+            var mutableMapping = mapping
+            mutableMapping[.anchorKeyNode] = .scalar(.init(anchor.rawValue))
+            self.mapping = mutableMapping
+        case (nil, let tag?):
+            var mutableMapping = mapping
+            mutableMapping[.tagKeyNode] = .scalar(.init(tag.name.rawValue))
+            self.mapping = mutableMapping
+        case let (anchor?, tag?):
+            var mutableMapping = mapping
+            mutableMapping[.anchorKeyNode] = .scalar(.init(anchor.rawValue))
+            mutableMapping[.tagKeyNode] = .scalar(.init(tag.name.rawValue))
+            self.mapping = mutableMapping
+        }
     }
 
     // MARK: - Swift.KeyedDecodingContainerProtocol Methods
 
     var codingPath: [CodingKey] { return decoder.codingPath }
-    var allKeys: [Key] { return mapping.keys.compactMap { $0.string.flatMap(Key.init(stringValue:)) } }
+    var allKeys: [Key] {
+        return mapping.keys
+            .filter { $0 != .anchorKeyNode && $0 != .tagKeyNode }
+            .compactMap { $0.string.flatMap(Key.init(stringValue:)) }
+    }
     func contains(_ key: Key) -> Bool { return mapping[key.stringValue] != nil }
 
     func decodeNil(forKey key: Key) throws -> Bool {
@@ -250,13 +373,44 @@ extension _Decoder: SingleValueDecodingContainer {
     // MARK: - Swift.SingleValueDecodingContainer Methods
 
     func decodeNil() -> Bool { return node.null == NSNull() }
-    func decode<T>(_ type: T.Type) throws -> T where T: Decodable & ScalarConstructible { return try construct(type) }
-    func decode<T>(_ type: T.Type) throws -> T where T: Decodable {return try construct(type) ?? type.init(from: self) }
+    func decode<T>(_ type: T.Type) throws -> T where T: Decodable & ScalarConstructible { return try _decode(type) }
+    func decode<T>(_ type: T.Type) throws -> T where T: Decodable {return try _decode(type) }
 
     // MARK: -
 
+    private func _decode<T: Decodable>(_ type: T.Type) throws -> T {
+        if let dereferenced = dereferenceAnchor(type) {
+            return dereferenced
+        }
+
+        var constructed = try _construct(type)
+
+        if var anchorCoding = constructed as? YamlAnchorCoding,
+           anchorCoding.yamlAnchor == nil,
+           let anchor = self.node.anchor {
+            anchorCoding.yamlAnchor = anchor
+            constructed = anchorCoding as! T // swiftlint:disable:this force_cast
+        }
+
+        recordAnchor(constructed)
+
+        return constructed
+    }
+
+    private func _construct<T: Decodable>(_ type: T.Type) throws -> T {
+        if let constructibleType = type as? ScalarConstructible.Type {
+            let scalarConstructed = try constructScalar(constructibleType)
+            guard let scalarT = scalarConstructed as? T else {
+                throw _typeMismatch(at: codingPath, expectation: type, reality: scalarConstructed)
+            }
+            return scalarT
+        }
+        // not scalar constructable, initialize as Decodable
+        return try type.init(from: self)
+    }
+
     /// constuct `T` from `node`
-    private func construct<T: ScalarConstructible>(_ type: T.Type) throws -> T {
+    private func constructScalar<T: ScalarConstructible>(_ type: T.Type) throws -> T {
         let scalar = try self.scalar()
         guard let constructed = type.construct(from: scalar) else {
             throw _typeMismatch(at: codingPath, expectation: type, reality: scalar)
@@ -264,15 +418,32 @@ extension _Decoder: SingleValueDecodingContainer {
         return constructed
     }
 
-    private func construct<T>(_ type: T.Type) throws -> T? {
-        guard let constructibleType = type as? ScalarConstructible.Type else {
+    private func dereferenceAnchor<T>(_ type: T.Type) -> T? {
+        guard let anchor = self.node.anchor else {
             return nil
         }
-        let scalar = try self.scalar()
-        guard let value = constructibleType.construct(from: scalar) else {
-            throw _valueNotFound(at: codingPath, type, "Expected \(type) value but found \(scalar) instead.")
+
+        guard let strategy = userInfo[.aliasDereferencingStrategy] as? any AliasDereferencingStrategy else {
+            return nil
         }
-        return value as? T
+
+        guard let existing = strategy[anchor] as? T else {
+            return nil
+        }
+
+        return existing
+    }
+
+    private func recordAnchor<T: Decodable>(_ constructed: T) {
+        guard let anchor = self.node.anchor else {
+            return
+        }
+
+        guard let strategy = userInfo[.aliasDereferencingStrategy] as? any AliasDereferencingStrategy else {
+            return
+        }
+
+        return strategy[anchor] = constructed
     }
 }
 
@@ -381,3 +552,112 @@ extension YAMLDecoder: TopLevelDecoder {
     }
 }
 #endif
+
+// MARK: DecodableWithConfiguration
+
+@available(macOS 14, iOS 17, tvOS 17, watchOS 10, *)
+extension YAMLDecoder {
+
+    // MARK: JSONDecoder API
+
+    /// Returns a value of the type you specify, decoded from a YAML object.
+    ///
+    /// - Parameters:
+    ///   - type: The type of the value to decode from the supplied YAML object.
+    ///   - data: The YAML object `Data` to decode.
+    ///   - configuration: A decoding configuration that provides additional information necessary for decoding.
+    ///
+    /// - Returns: A value of the specified type, if the decoder can parse the data.
+    public func decode<T>(_ type: T.Type = T.self,
+                          from data: Data,
+                          configuration: T.DecodingConfiguration) throws -> T where T: DecodableWithConfiguration {
+        try self.decode(type, from: data, configuration: configuration, userInfo: [:])
+    }
+
+    /// Returns a value of the type you specify, decoded from a YAML object.
+    ///
+    /// - Parameters:
+    ///   - type: The type of the value to decode from the supplied YAML object.
+    ///   - data: The YAML object `Data` to decode.
+    ///   - configuration: A configuration instance provider to help decode types that don’t support
+    ///                    encoding by themselves.
+    ///
+    /// - Returns: A value of the specified type, if the decoder can parse the data.
+    public func decode<T: DecodableWithConfiguration, C: DecodingConfigurationProviding>(
+        _ type: T.Type = T.self,
+        from data: Data,
+        configuration: C.Type
+    ) throws -> T where T.DecodingConfiguration == C.DecodingConfiguration {
+        try self.decode(type, from: data, configuration: configuration, userInfo: [:])
+    }
+
+    // MARK: Yams API
+
+    /// Returns a value of the type you specify, decoded from a YAML object.
+    ///
+    /// - Parameters:
+    ///   - type: The type of the value to decode from the supplied YAML object.
+    ///   - data: The YAML object `Data` to decode.
+    ///   - configuration: A configuration instance provider to help decode types that don’t support
+    ///                    encoding by themselves.
+    ///   - userInfo: A dictionary you use to customize the decoding process by providing contextual information.
+    ///
+    /// - Returns: A value of the specified type, if the decoder can parse the data.
+    public func decode<T>(_ type: T.Type = T.self,
+                          from data: Data,
+                          configuration: T.DecodingConfiguration,
+                          userInfo: [CodingUserInfoKey: Any]) throws -> T where T: DecodableWithConfiguration {
+        guard let yaml = String(data: data, encoding: options.encoding.swiftStringEncoding) else {
+            throw YamlError.dataCouldNotBeDecoded(encoding: options.encoding.swiftStringEncoding)
+        }
+
+        let decoded: T = try self.processYamlNode(type, from: yaml) { [type, configuration, userInfo] node in
+            try self.decode(type, from: node, configuration: configuration, userInfo: userInfo)
+        }
+
+        return decoded
+    }
+
+    /// Returns a value of the type you specify, decoded from a YAML object.
+    ///
+    /// - Parameters:
+    ///   - type: The type of the value to decode from the supplied YAML object.
+    ///   - data: The YAML object `Data` to decode.
+    ///   - configuration: A configuration instance provider to help decode types that don’t support
+    ///                    encoding by themselves.
+    ///   - userInfo: A dictionary you use to customize the decoding process by providing contextual information.
+    ///
+    /// - Returns: A value of the specified type, if the decoder can parse the data.
+    public func decode<T: DecodableWithConfiguration, C: DecodingConfigurationProviding>(
+        _ type: T.Type = T.self,
+        from data: Data,
+        configuration: C.Type,
+        userInfo: [CodingUserInfoKey: Any]
+    ) throws -> T where T.DecodingConfiguration == C.DecodingConfiguration {
+        try self.decode(type, from: data, configuration: configuration.decodingConfiguration, userInfo: userInfo)
+    }
+
+    // MARK: Node decoder
+
+    /// Decode a `Decodable` type from a given `Node` and optional user info mapping.
+    ///
+    /// - Parameters:
+    ///   - type: The type of the value to decode from the supplied YAML node.
+    ///   - node: YAML Node to decode.
+    ///   - configuration: A configuration instance that provides additional information necessary for decoding.
+    ///   - userInfo: A dictionary you use to customize the decoding process by providing contextual information.
+    ///
+    /// - returns: Returns the decoded type `T`.
+    ///
+    /// - throws: `DecodingError` or `YamlError` if something went wrong while decoding.
+    public func decode<T>(_ type: T.Type = T.self,
+                          from node: Node,
+                          configuration: T.DecodingConfiguration,
+                          userInfo: [CodingUserInfoKey: Any] = [:]) throws -> T where T: DecodableWithConfiguration {
+        let decoder = _decoder(from: node, userInfo: userInfo)
+        let decoded: T = try type.init(from: decoder, configuration: configuration)
+        return decoded
+    }
+}
+
+// swiftlint:disable:this file_length

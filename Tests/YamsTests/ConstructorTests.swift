@@ -10,8 +10,35 @@ import Foundation
 import XCTest
 import Yams
 
-class ConstructorTests: XCTestCase { // swiftlint:disable:this type_body_length
+final class ConstructorTests: XCTestCase, @unchecked Sendable { // swiftlint:disable:this type_body_length
     // Samples come from PyYAML.
+
+    private static let _mapExample = """
+            # Unordered set of key: value pairs.
+            Block style: !!map
+              Clark : Evans
+              Brian : Ingerson
+              Oren  : Ben-Kiki
+            Flow style: !!map { Clark: Evans, Brian: Ingerson, Oren: Ben-Kiki }
+
+            """
+    private static let _seqExample = """
+        # Ordered sequence of nodes
+        Block style: !!seq
+        - Mercury   # Rotates - no light/dark sides.
+        - Venus     # Deadliest. Aptly named.
+        - Earth     # Mostly dirt.
+        - Mars      # Seems empty.
+        - Jupiter   # The king.
+        - Saturn    # Pretty.
+        - Uranus    # Where the sun hardly shines.
+        - Neptune   # Boring. No rings.
+        - Pluto     # You call this a planet?
+        Flow style: !!seq [ Mercury, Venus, Earth, Mars,      # Rocks
+                            Jupiter, Saturn, Uranus, Neptune, # Gas
+                            Pluto ]                           # Overrated
+
+        """
 
     func testBinary() throws {
         let example = """
@@ -131,17 +158,25 @@ class ConstructorTests: XCTestCase { // swiftlint:disable:this type_body_length
         YamsAssertEqual(objects, expected)
     }
 
-    func testMap() throws {
-        let example = """
-            # Unordered set of key: value pairs.
-            Block style: !!map
-              Clark : Evans
-              Brian : Ingerson
-              Oren  : Ben-Kiki
-            Flow style: !!map { Clark: Evans, Brian: Ingerson, Oren: Ben-Kiki }
+    func testSignedZero() throws {
+        for sign in ["+", "-"] {
+            let value = try Yams.load(yaml: "key: \(sign)0\n") as? [String: Any]
+            XCTAssertEqual(value?["key"] as? Int, 0)
+        }
+        struct Wrapper: Decodable { let key: Int }
+        XCTAssertEqual(try YAMLDecoder().decode(Wrapper.self, from: "key: -0\n").key, 0)
+    }
 
-            """
-        let objects = try Yams.load(yaml: example)
+    func testLeadingByteOrderMarkInScalar() throws {
+        XCTAssertEqual(try Yams.load(yaml: "\"\\uFEFFb\"\n") as? String, "\u{FEFF}b")
+        XCTAssertEqual(try Yams.load(yaml: "'\u{FEFF}a'\n") as? String, "\u{FEFF}a")
+        let bom = "\u{FEFF}"
+        XCTAssertEqual(try Yams.load(yaml: Yams.dump(object: bom)) as? String, bom)
+    }
+
+    func testMap() throws {
+        let objects = try Yams.load(yaml: Self._mapExample)
+
         let expected: [String: Any] = [
             "Block style": [
                 "Clark": "Evans",
@@ -150,6 +185,24 @@ class ConstructorTests: XCTestCase { // swiftlint:disable:this type_body_length
             ],
             "Flow style": ["Clark": "Evans", "Brian": "Ingerson", "Oren": "Ben-Kiki"]
         ]
+        YamsAssertEqual(objects, expected)
+    }
+
+    func testNSMutableMap() throws {
+        let objects = try Yams.load(yaml: Self._mapExample,
+                  .default,
+                  Constructor(Constructor.defaultScalarMap,
+                              Constructor.nsMutableMappingMap,
+                              Constructor.nsMutableSequenceMap)) as? NSMutableDictionary
+
+        let expected: NSMutableDictionary = NSMutableDictionary()
+        expected["Block style"] = NSMutableDictionary(objects: ["Evans", "Ingerson", "Ben-Kiki"],
+                                            forKeys: ["Clark", "Brian", "Oren"].map(NSString.init))
+
+        expected["Flow style"] = NSMutableDictionary(objects: ["Evans", "Ingerson", "Ben-Kiki"],
+                                            forKeys: ["Clark", "Brian", "Oren"].map(NSString.init))
+
+        YamsAssertEqualType(objects, expected)
         YamsAssertEqual(objects, expected)
     }
 
@@ -412,24 +465,7 @@ class ConstructorTests: XCTestCase { // swiftlint:disable:this type_body_length
     }
 
     func testSeq() throws {
-        let example = """
-            # Ordered sequence of nodes
-            Block style: !!seq
-            - Mercury   # Rotates - no light/dark sides.
-            - Venus     # Deadliest. Aptly named.
-            - Earth     # Mostly dirt.
-            - Mars      # Seems empty.
-            - Jupiter   # The king.
-            - Saturn    # Pretty.
-            - Uranus    # Where the sun hardly shines.
-            - Neptune   # Boring. No rings.
-            - Pluto     # You call this a planet?
-            Flow style: !!seq [ Mercury, Venus, Earth, Mars,      # Rocks
-                                Jupiter, Saturn, Uranus, Neptune, # Gas
-                                Pluto ]                           # Overrated
-
-            """
-        let objects = try Yams.load(yaml: example)
+        let objects = try Yams.load(yaml: Self._seqExample)
         let expected: [String: Any] = [
             "Block style": [
                 "Mercury",
@@ -446,6 +482,25 @@ class ConstructorTests: XCTestCase { // swiftlint:disable:this type_body_length
                             "Jupiter", "Saturn", "Uranus", "Neptune",
                             "Pluto" ]
         ]
+        YamsAssertEqual(objects, expected)
+    }
+
+    func testMutableSeq() throws {
+        let objects = try Yams.load(yaml: Self._seqExample,
+                      .default,
+                      Constructor(Constructor.defaultScalarMap,
+                                  Constructor.nsMutableMappingMap,
+                                  Constructor.nsMutableSequenceMap)) as? NSMutableDictionary
+
+        let expected = NSMutableDictionary()
+        expected["Block style"] = NSMutableArray(array: [
+            "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"
+        ])
+        expected["Flow style"] = NSMutableArray(array: [
+            "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"
+        ])
+
+        YamsAssertEqualType(objects, expected)
         YamsAssertEqual(objects, expected)
     }
 
@@ -531,6 +586,8 @@ extension ConstructorTests {
             ("testBool", testBool),
             ("testFloat", testFloat),
             ("testInt", testInt),
+            ("testSignedZero", testSignedZero),
+            ("testLeadingByteOrderMarkInScalar", testLeadingByteOrderMarkInScalar),
             ("testMap", testMap),
             ("testMerge", testMerge),
             ("testNull", testNull),

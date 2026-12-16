@@ -1,5 +1,255 @@
 ## Main
 
+##### Bug Fixes
+
+* Preserve precision when encoding `Double` and `Float` values with
+  `YAMLEncoder`. Values that previously lost precision may now be written in
+  decimal rather than scientific notation, for example `0.3333333333333333`
+  instead of `3.33333333333333e-1`.  
+  [babyakd](https://github.com/babyakd)
+  [#503](https://github.com/jpsim/Yams/issues/503)
+
+* Fix encoding of `Date` values before 2001-01-01 that have fractional
+  seconds. They were written one second late with a negative fraction,
+  such as `1969-12-31T23:59:59.-5Z`, which does not load back.  
+  [signingoff-dubey](https://github.com/signingoff-dubey)
+  [#502](https://github.com/jpsim/Yams/issues/502)
+
+* Fix `-0` and `+0` integer scalars failing to construct as `Int`.  
+  [signingoff-dubey](https://github.com/signingoff-dubey)
+  [#499](https://github.com/jpsim/Yams/issues/499)
+
+* Keep a leading U+FEFF when loading string scalars. Unquoted values that
+  start with a stray U+FEFF, such as a number, now load as a `String` that
+  includes it.  
+  [signingoff-dubey](https://github.com/signingoff-dubey)
+  [#498](https://github.com/jpsim/Yams/issues/498)
+
+## 6.3.1
+
+##### Bug Fixes
+
+* Work around a conflict between the `_float` and `_Builtin_float` modules
+  when building for Windows with recent Swift toolchains.  
+  [Vladimir Kukushkin](https://github.com/kukushechkin)
+  [#497](https://github.com/jpsim/Yams/pull/497)
+
+## 6.3.0
+
+##### Enhancements
+
+* Expose `UniqueAliasProvider` for custom redundancy aliasing strategies to
+  resolve preferred anchor-name collisions.
+  [Adora Lynch](https://github.com/lynchsft)
+  [#490](https://github.com/jpsim/Yams/issues/490)
+
+* Update CI runners and Swift Android toolchain selection for supported
+  environments.  
+  [Adora Lynch](https://github.com/lynchsft)
+  [PR #493](https://github.com/jpsim/Yams/pull/493)
+
+##### Bug Fixes
+
+* Prevent YAML anchor-name collisions and reset aliasing state after failed
+  encodes.
+  [Adora Lynch](https://github.com/lynchsft)
+  [#490](https://github.com/jpsim/Yams/issues/490)
+
+## 6.2.2
+
+##### Breaking
+
+* None.
+
+##### Enhancements
+
+* Improve C++ interoperability by moving C standard library includes outside
+  the `extern "C"` block.  
+  [Mattias Holm](https://github.com/lorrden)
+  [#472](https://github.com/jpsim/Yams/pull/472)
+
+##### Bug Fixes
+
+* Work around a Swift 6.3 Musl SDK conflict between the `_float` and
+  `_Builtin_float` modules.  
+  [Gwynne Raskind](https://github.com/gwynne)
+  [#477](https://github.com/jpsim/Yams/pull/477)
+
+## 6.2.1
+
+##### Breaking
+
+* None.
+
+##### Enhancements
+
+* Fix compatibility with newer rules_swift and bazel.
+  [Adin Cebic](https://github.com/adincebic)
+
+* Build static library on Windows with Bazel.
+  [SimplyDanny](https://github.com/SimplyDanny)
+
+##### Bug Fixes
+
+* None.
+
+## 6.2.0
+
+##### Breaking
+
+* None.
+
+##### Enhancements
+
+* Rename Package@swift-6.swift to Package@swift-6.0.swift to work around Swift 
+  Registry idiosyncrasies.  
+  [Andrew Watt](https://github.com/watt)
+  
+* Add Support for DecodableWithConfiguration protocol
+  [Vitalii Budnik](https://github.com/nekrich)
+
+##### Bug Fixes
+
+* None
+
+## 6.1.0
+
+##### Breaking
+
+* None.
+
+##### Enhancements
+
+* Adds support for NS[Mutable]Dictionary, NS[Mutable]Array, and NSString
+  [Tomek Popis](https://github.com/PopTo)
+
+##### Bug Fixes
+
+* None
+
+## 6.0.2
+
+##### Breaking
+
+* None.
+
+##### Enhancements
+
+* `YAMLDecoder` can decode `DecodableWithConfiguration` objects.
+  [Vitalii Budnik](https://github.com/nekrich)
+
+##### Bug Fixes
+
+* Fix bug where anchors were not properly set in decoded types in some circumstances.
+  [Adora Lynch](https://github.com/lynchsft)
+
+## 6.0.1
+
+##### Breaking
+
+* None.
+
+##### Enhancements
+
+* Add support for rules_swift 3.0.  
+  [Luis Padron](https://github.com/luispadron)
+
+##### Bug Fixes
+
+* None.
+
+## 6.0.0
+
+##### Breaking
+
+* YamlError.duplicatedKeysInMapping changed the types of its associated values
+  to conform to Sendable.
+  [Adora Lynch](https://github.com/lynchsft)
+
+##### Enhancements
+
+* Yams conforms to Swift 6 language mode with full concurrency checking
+  [Adora Lynch](https://github.com/lynchsft)
+
+##### Bug Fixes
+
+* None.
+
+## 5.3.1
+
+##### Breaking
+
+* None.
+
+## 5.4.0
+
+##### Breaking
+
+* Abandon support for Swift 5.7 on Windows
+  [Adora Lynch](https://github.com/lynchsft)
+  
+##### Enhancements
+
+* Yams is able to coalesce references to objects decoded with YAML anchors.
+  [Adora Lynch](https://github.com/lynchsft)
+* Don't decode explicit strings as bools, regardless of content
+  [Honza Dvorsky](https://github.com/czechboy0)
+* Use `internal import` when possible
+  [Matt Pennig](https://github.com/pennig)
+* Validate swift 6.1 compatibility with CI jobs
+  [Adora Lynch](https://github.com/lynchsft)
+
+##### Bug Fixes
+
+* Meta-keys used for Anchor and Tag parsing are not exposed to allKeys property
+  [Adora Lynch](https://github.com/lynchsft)
+  [#442](https://github.com/jpsim/Yams/issues/442)
+
+## 5.3.1
+
+##### Breaking
+
+* None.
+
+##### Enhancements
+
+* Add Android Support
+  [Marc Prud'hommeaux](https://github.com/marcprux)
+  [#437](https://github.com/jpsim/Yams/pull/437)
+  
+##### Bug Fixes
+
+* Resolves an issue where Yams would sometimes produce an invalid Anchor/alias
+  pair when encoding single-value types.
+
+## 5.3.0
+
+##### Breaking
+
+* None.
+
+##### Enhancements
+
+* Yams is able to encode and decode Anchors via YamlAnchorProviding, and
+  YamlAnchorCoding. 
+  [Adora Lynch](https://github.com/lynchsft)
+  [#125](https://github.com/jpsim/Yams/issues/125)
+
+* Yams is able to encode and decode Tags via YamlTagProviding
+  and YamlTagCoding.
+  [Adora Lynch](https://github.com/lynchsft) 
+  [#265](https://github.com/jpsim/Yams/issues/265)
+  
+* Yams is able to detect redundant structs and automatically
+  alias them during encoding via RedundancyAliasingStrategy
+  [Adora Lynch](https://github.com/lynchsft)
+
+##### Bug Fixes
+
+* None.
+
+## 5.2.0
+  
 ##### Breaking
 
 * Swift 5.7 or later is now required to build Yams.  
@@ -7,11 +257,15 @@
 
 ##### Enhancements
 
-* None.
-
+* Removes dependency on libc and the platform-specific pow function.  
+  [Bradley Mackey](https://github.com/bradleymackey)
+  [#429](https://github.com/jpsim/Yams/issues/429)
+  
 ##### Bug Fixes
 
-* None.
+* Yams will now correctly error when it tries to decode a mapping with duplicate keys.  
+  [Tejas Sharma](https://github.com/tejassharma96)
+  [#415](https://github.com/jpsim/Yams/issues/415)
 
 ## 5.1.3
 

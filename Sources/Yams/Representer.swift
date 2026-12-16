@@ -7,21 +7,9 @@
 //
 
 import Foundation
-
-#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-import Darwin
-private let cpow: (_: Double, _: Double) -> Double = Darwin.pow
-#elseif os(Windows)
-import ucrt
-private let cpow: (_: Double, _: Double) -> Double = ucrt.pow
-#elseif canImport(Bionic)
-import CoreFoundation
-import Bionic
-private let cpow: (_: Double, _: Double) -> Double = Bionic.pow
-#else
-import CoreFoundation
-import Glibc
-private let cpow: (_: Double, _: Double) -> Double = Glibc.pow
+#if canImport(Musl) || os(Windows)
+// Workaround for conflict between _float and _Builtin_float in the Musl and Windows SDKs.
+import var _float.DBL_DECIMAL_DIG
 #endif
 
 public extension Node {
@@ -57,7 +45,23 @@ extension Array: NodeRepresentable {
     }
 }
 
+extension NSArray: NodeRepresentable {
+    /// This value's `Node` representation.
+    public func represented() throws -> Node {
+        let nodes = try map(represent)
+        return Node(nodes, Tag(.seq))
+    }
+}
+
 extension Dictionary: NodeRepresentable {
+    /// This value's `Node` representation.
+    public func represented() throws -> Node {
+        let pairs = try map { (key: try represent($0.0), value: try represent($0.1)) }
+        return Node(pairs.sorted { $0.key < $1.key }, Tag(.map))
+    }
+}
+
+extension NSDictionary: NodeRepresentable {
     /// This value's `Node` representation.
     public func represented() throws -> Node {
         let pairs = try map { (key: try represent($0.0), value: try represent($0.1)) }
@@ -140,12 +144,12 @@ private extension TimeInterval {
     ///
     /// - returns: Tuple of integral part and converted fractional part
     func separateFractionalSecond(withPrecision precision: Int) -> (integral: TimeInterval, fractional: Int) {
-        var integral = 0.0
-        let fractional = modf(self, &integral)
+        // Round down, not toward zero: dates before the reference date (2001-01-01) have a
+        // negative interval, and their fraction must still count forward from the second.
+        let integral = floor(self)
+        let fractional = self - integral
 
-        // TODO(TF-1203): Can't use `pow` free function due to
-        // https://bugs.swift.org/browse/TF-1203.
-        let radix = cpow(10.0, Double(precision))
+        let radix = pow(10.0, Double(precision))
 
         let rounded = Int((fractional * radix).rounded())
         let quotient = rounded / Int(radix)
@@ -181,6 +185,13 @@ extension Double: ScalarRepresentable {
 }
 
 extension Float: ScalarRepresentable {
+    /// This value's `Node.scalar` representation.
+    public func represented() -> Node.Scalar {
+        return .init(floatFormatter.string(for: self)!.replacingOccurrences(of: "+-", with: "-"), Tag(.float))
+    }
+}
+
+extension NSNumber: ScalarRepresentable {
     /// This value's `Node.scalar` representation.
     public func represented() -> Node.Scalar {
         return .init(floatFormatter.string(for: self)!.replacingOccurrences(of: "+-", with: "-"), Tag(.float))
@@ -258,6 +269,14 @@ extension String: ScalarRepresentable {
     }
 }
 
+extension NSString: ScalarRepresentable {
+    /// This value's `Node.scalar` representation.
+    public func represented() -> Node.Scalar {
+      let scalar = Node.Scalar(String(self))
+        return scalar.resolvedTag.name == .str ? scalar : .init(String(self), Tag(.str), .singleQuoted)
+    }
+}
+
 extension UUID: ScalarRepresentable {
     /// This value's `Node.scalar` representation.
     public func represented() -> Node.Scalar {
@@ -318,16 +337,15 @@ extension Float: YAMLEncodable {
     }
 }
 
-private extension FloatingPoint where Self: CVarArg {
+private extension FloatingPoint where Self: CVarArg & LosslessStringConvertible {
     var formattedStringForCodable: String {
         // Since `NumberFormatter` creates a string with insufficient precision for Decode,
         // it uses with `String(format:...)`
         let string = String(format: "%.*g", DBL_DECIMAL_DIG, self)
-        // "%*.g" does not use scientific notation if the exponent is less than –4.
-        // So fallback to using `NumberFormatter` if string does not uses scientific notation.
-        guard string.lazy.suffix(5).contains("e") else {
-            return doubleFormatter.string(for: self)!.replacingOccurrences(of: "+-", with: "-")
-        }
-        return string
+        guard !string.lazy.suffix(5).contains("e") else { return string }
+
+        // Keep the scientific representation unless rounding changes the value.
+        let formatted = doubleFormatter.string(for: self)!.replacingOccurrences(of: "+-", with: "-")
+        return isFinite && Self(formatted) != self ? description : formatted
     }
 }

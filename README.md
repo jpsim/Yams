@@ -7,7 +7,6 @@ A sweet and swifty [YAML](http://yaml.org/) parser built on
 
 [![SwiftPM](https://github.com/jpsim/Yams/workflows/SwiftPM/badge.svg)](https://github.com/jpsim/Yams/actions?query=workflow%3ASwiftPM)
 [![xcodebuild](https://github.com/jpsim/Yams/workflows/xcodebuild/badge.svg)](https://github.com/jpsim/Yams/actions?query=workflow%3Axcodebuild)
-[![pod lib lint](https://github.com/jpsim/Yams/workflows/pod%20lib%20lint/badge.svg)](https://github.com/jpsim/Yams/actions?query=workflow%3A%22pod+lib+lint%22)
 [![Nightly](https://github.com/jpsim/Yams/workflows/Nightly/badge.svg)](https://github.com/jpsim/Yams/actions?query=workflow%3ANightly)
 [![codecov](https://codecov.io/gh/jpsim/Yams/branch/main/graph/badge.svg)](https://codecov.io/gh/jpsim/Yams)
 
@@ -38,16 +37,8 @@ cmake --build /path/to/build
 
 ### Swift Package Manager
 
-Add `.package(url: "https://github.com/jpsim/Yams.git", from: "5.1.3")` to your
+Add `.package(url: "https://github.com/jpsim/Yams.git", from: "6.3.1")` to your
 `Package.swift` file's `dependencies`.
-
-### CocoaPods
-
-Add `pod 'Yams'` to your `Podfile`.
-
-### Carthage
-
-Add `github "jpsim/Yams"` to your `Cartfile`.
 
 ### Bazel
 
@@ -174,6 +165,29 @@ yaml == """
 """
 let node = try Yams.compose(yaml: yaml)
 map == node
+```
+
+#### NSMutable* compatibility
+
+Yams also supports deep conversion of YAML into `NSMutableDictionary` and `NSMutableArray`,
+which is useful when working with mutable Cocoa-style collections, such as NSMutableDictionary and NSMutableArray.
+
+To produce `NSMutable*` results, use a custom constructor:
+
+```swift
+let yaml = """
+names:
+  - Alice
+  - Bob
+"""
+
+let constructor = Constructor(Constructor.defaultScalarMap,
+                              Constructor.nsMutableMappingMap,
+                              Constructor.nsMutableSequenceMap)
+
+let result = try Yams.load(yaml: yaml, .default, constructor) as? NSMutableDictionary
+let names = result?["names"] as? NSMutableArray
+print(names ?? "No data") // -> (Alice, Bob)
 ```
 
 #### Integrating with [Combine](https://developer.apple.com/documentation/combine)

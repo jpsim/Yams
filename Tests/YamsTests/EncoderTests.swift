@@ -13,7 +13,7 @@ import Yams
 // swiftlint:disable identifier_name line_length
 
 /// Tests are copied from https://github.com/apple/swift/blob/main/test/stdlib/TestJSONEncoder.swift
-class EncoderTests: XCTestCase { // swiftlint:disable:this type_body_length
+final class EncoderTests: XCTestCase, @unchecked Sendable { // swiftlint:disable:this type_body_length
     // MARK: - Encoding Top-Level Empty Types
     func testEncodingTopLevelEmptyStruct() {
         let empty = EmptyStruct()
@@ -113,6 +113,8 @@ class EncoderTests: XCTestCase { // swiftlint:disable:this type_body_length
 
     func testEncodingDateMillisecondsSince1970() {
         _testRoundTrip(of: Date(timeIntervalSince1970: 1000.0), expectedYAML: "1970-01-01T00:16:40Z\n")
+        _testRoundTrip(of: Date(timeIntervalSince1970: 1000.25), expectedYAML: "1970-01-01T00:16:40.25Z\n")
+        _testRoundTrip(of: Date(timeIntervalSince1970: -1.5), expectedYAML: "1969-12-31T23:59:58.5Z\n")
     }
 
     // MARK: - Data Tests
@@ -200,6 +202,8 @@ class EncoderTests: XCTestCase { // swiftlint:disable:this type_body_length
 
         _testFloatingPoint(type: Float.self)
         _testFloatingPoint(type: Double.self)
+        _testRoundTrip(of: 1.0 / 3.0)
+        _testRoundTrip(of: Float(16_777_216))
 
         // Can't YAML encode empty string as valid YAML Document?
 //            _testRoundTrip(of: "")
@@ -405,35 +409,6 @@ class EncoderTests: XCTestCase { // swiftlint:disable:this type_body_length
 
     // MARK: - Helper Functions
 
-    private func _testRoundTrip<T>(of value: T,
-                                   with options: YAMLEncoder.Options = .init(),
-                                   expectedYAML yamlString: String? = nil,
-                                   file: StaticString = #file,
-                                   line: UInt = #line) where T: Codable, T: Equatable {
-        do {
-            let encoder = YAMLEncoder()
-            encoder.options = options
-            let producedYAML = try encoder.encode(value)
-
-            if let expectedYAML = yamlString {
-                XCTAssertEqual(producedYAML, expectedYAML, "Produced YAML not identical to expected YAML.",
-                               file: (file), line: line)
-            }
-
-            let decoder = YAMLDecoder()
-            let decoded = try decoder.decode(T.self, from: producedYAML)
-            XCTAssertEqual(decoded, value, "\(T.self) did not round-trip to an equal value.",
-                           file: (file), line: line)
-
-        } catch let error as EncodingError {
-            XCTFail("Failed to encode \(T.self) from YAML by error: \(error)", file: (file), line: line)
-        } catch let error as DecodingError {
-            XCTFail("Failed to decode \(T.self) from YAML by error: \(error)", file: (file), line: line)
-        } catch {
-            XCTFail("Rout trip test of \(T.self) failed with error: \(error)", file: (file), line: line)
-        }
-    }
-
     private func _testDecode<T>(of type: T.Type,
                                 from string: String,
                                 expectedValue value: T?,
@@ -466,6 +441,44 @@ class EncoderTests: XCTestCase { // swiftlint:disable:this type_body_length
         }
         XCTFail("Decode test of \(T.self) did not fail as expected.")
     }
+}
+
+/// returns the decoded instance of T
+@discardableResult
+internal func _testRoundTrip<T>(of value: T,
+                                with options: YAMLEncoder.Options = .init(),
+                                decodingOptions: YAMLDecoder.Options = .init(),
+                                expectedYAML yamlString: String? = nil,
+                                file: StaticString = #file,
+                                line: UInt = #line) -> T?
+where T: Codable, T: Equatable {
+    do {
+        let encoder = YAMLEncoder()
+        encoder.options = options
+        let producedYAML = try encoder.encode(value)
+
+        if let expectedYAML = yamlString {
+            XCTAssertEqual("\n"+producedYAML, "\n"+expectedYAML, "Produced YAML not identical to expected YAML.",
+                           file: (file), line: line)
+        }
+
+        let decoder = YAMLDecoder()
+        decoder.options = decodingOptions
+        let decoded = try decoder.decode(T.self, from: producedYAML)
+        XCTAssertEqual(decoded, value, "\(T.self) did not round-trip to an equal value.",
+                       file: (file), line: line)
+
+        return decoded
+
+    } catch let error as EncodingError {
+        XCTFail("Failed to encode \(T.self) from YAML by error: \(error)", file: (file), line: line)
+    } catch let error as DecodingError {
+        XCTFail("Failed to decode \(T.self) from YAML by error: \(error)", file: (file), line: line)
+    } catch {
+        XCTFail("Rout trip test of \(T.self) failed with error: \(error)", file: (file), line: line)
+    }
+
+    return nil
 }
 
 // MARK: - Helper Global Functions

@@ -10,12 +10,18 @@ import Foundation
 import XCTest
 import Yams
 
-class PerformanceTests: XCTestCase {
+final class PerformanceTests: XCTestCase, @unchecked Sendable {
     private let fixturesDirectory: String = {
         if ProcessInfo.processInfo.environment["TEST_WORKSPACE"] != nil {
             return "Tests/YamsTests/Fixtures/"
         }
-        return URL(fileURLWithPath: #file).deletingLastPathComponent().path + "/Fixtures/"
+        let baseURL: URL
+#if swift(>=6.0)
+        baseURL = URL(fileURLWithPath: #filePath)
+#else
+        baseURL = URL(fileURLWithPath: #file)
+#endif
+        return baseURL.deletingLastPathComponent().path + "/Fixtures/"
     }()
     let expectedImports = ["/SourceKitten/.build/debug"]
     let expectedOtherArguments = [
@@ -118,8 +124,16 @@ class PerformanceTests: XCTestCase {
             XCTFail("\(error)")
         }
     }
-
-#if canImport(Combine)
+#if canImport(Android)
+    func measure(_ block: () -> Void) {
+        let start = Date.now
+        // the hardwired max standard deviation of 10% varies too much on the Android emulator and fails the tests
+        // this is being tracked at https://github.com/swiftlang/swift-corelibs-xctest/pull/506
+        block()
+        let duration = Date.now.timeIntervalSince(start)
+        print("measured time: \(duration)")
+    }
+#elseif canImport(Combine)
     override func measure(_ block: () -> Void) {
         if #available(macOS 10.15, iOS 13, tvOS 13, *) {
             let metrics: [XCTMetric] = [XCTClockMetric(), XCTCPUMetric(), XCTMemoryMetric(), XCTStorageMetric()]

@@ -9,7 +9,7 @@
 import XCTest
 import Yams
 
-class YamlErrorTests: XCTestCase {
+final class YamlErrorTests: XCTestCase, @unchecked Sendable {
     func testYamlErrorEmitter() throws {
         XCTAssertThrowsError(try Yams.serialize(node: "test", version: (1, 3))) { error in
             XCTAssertTrue(error is YamlError)
@@ -147,6 +147,46 @@ class YamlErrorTests: XCTestCase {
                 String could not be decoded from data using 'Unicode (UTF-8)' encoding
                 """
             )
+        }
+    }
+
+    func testDuplicateKeysCannotBeParsed() throws {
+        let yamlString = """
+                         a: value
+                         a: different_value
+                         """
+        XCTAssertThrowsError(try Parser(yaml: yamlString).singleRoot()) { error in
+            XCTAssertTrue(error is YamlError)
+            XCTAssertEqual("\(error)", """
+                Parser: expected all keys to be unique but found the following duplicated key(s): 'a'.
+                Context:
+                a: value
+                a: different_value in line 1, column 1
+
+                """)
+        }
+    }
+
+    func testDuplicatedKeysCannotBeParsed_MultipleDuplicates() throws {
+        let yamlString = """
+                         a: value
+                         a: different_value
+                         b: value
+                         b: different_value
+                         b: different_different_value
+                         """
+        XCTAssertThrowsError(try Parser(yaml: yamlString).singleRoot()) { error in
+            XCTAssertTrue(error is YamlError)
+            XCTAssertEqual("\(error)", """
+                Parser: expected all keys to be unique but found the following duplicated key(s): 'a', 'b'.
+                Context:
+                a: value
+                a: different_value
+                b: value
+                b: different_value
+                b: different_different_value in line 1, column 1
+
+                """)
         }
     }
 }
