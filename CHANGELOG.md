@@ -3,9 +3,20 @@
 ##### Bug Fixes
 
 * Preserve precision when encoding `Double` and `Float` values with
-  `YAMLEncoder`.  
+  `YAMLEncoder`. Values that previously lost precision may now be written in
+  decimal rather than scientific notation, for example `0.3333333333333333`
+  instead of `3.33333333333333e-1`.  
   [babyakd](https://github.com/babyakd)
   [#503](https://github.com/jpsim/Yams/issues/503)
+
+## 6.3.1
+
+##### Bug Fixes
+
+* Work around a conflict between the `_float` and `_Builtin_float` modules
+  when building for Windows with recent Swift toolchains.  
+  [Vladimir Kukushkin](https://github.com/kukushechkin)
+  [#497](https://github.com/jpsim/Yams/pull/497)
 
 ## 6.3.0
 
