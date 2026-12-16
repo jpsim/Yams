@@ -67,6 +67,13 @@ jobs:
     steps:
       - uses: actions/checkout@v6.0.2
       - run: xcodebuild -version
+      - name: Wait for simulator
+        # Simulators can take a few minutes to show up on a new runner
+        timeout-minutes: 5
+        run: |
+          until xcrun simctl list devices available | grep -F "${{ matrix.destination }} ("; do
+            sleep 5
+          done
       - name: Test
         run: |
           xcodebuild $XCODE_FLAGS test -sdk ${{ matrix.sdk }} \
