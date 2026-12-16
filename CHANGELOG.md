@@ -9,6 +9,12 @@
   [babyakd](https://github.com/babyakd)
   [#503](https://github.com/jpsim/Yams/issues/503)
 
+* Fix encoding of `Date` values before 2001-01-01 that have fractional
+  seconds. They were written one second late with a negative fraction,
+  such as `1969-12-31T23:59:59.-5Z`, which does not load back.  
+  [signingoff-dubey](https://github.com/signingoff-dubey)
+  [#502](https://github.com/jpsim/Yams/issues/502)
+
 ## 6.3.1
 
 ##### Bug Fixes

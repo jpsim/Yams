@@ -144,8 +144,10 @@ private extension TimeInterval {
     ///
     /// - returns: Tuple of integral part and converted fractional part
     func separateFractionalSecond(withPrecision precision: Int) -> (integral: TimeInterval, fractional: Int) {
-        var integral = 0.0
-        let fractional = modf(self, &integral)
+        // Round down, not toward zero: dates before the reference date (2001-01-01) have a
+        // negative interval, and their fraction must still count forward from the second.
+        let integral = floor(self)
+        let fractional = self - integral
 
         let radix = pow(10.0, Double(precision))
 
