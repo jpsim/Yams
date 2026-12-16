@@ -1,5 +1,14 @@
 ## Main
 
+##### Bug Fixes
+
+* Preserve precision when encoding `Double` and `Float` values with
+  `YAMLEncoder`. Values that previously lost precision may now be written in
+  decimal rather than scientific notation, for example `0.3333333333333333`
+  instead of `3.33333333333333e-1`.  
+  [babyakd](https://github.com/babyakd)
+  [#503](https://github.com/jpsim/Yams/issues/503)
+
 ## 6.3.1
 
 ##### Bug Fixes
