@@ -1,5 +1,14 @@
 ## Main
 
+## 6.3.1
+
+##### Bug Fixes
+
+* Work around a conflict between the `_float` and `_Builtin_float` modules
+  when building for Windows with recent Swift toolchains.  
+  [Vladimir Kukushkin](https://github.com/kukushechkin)
+  [#497](https://github.com/jpsim/Yams/pull/497)
+
 ## 6.3.0
 
 ##### Enhancements
