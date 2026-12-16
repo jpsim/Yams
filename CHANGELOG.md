@@ -1,5 +1,7 @@
 ## Main
 
+## 6.4.0
+
 ##### Breaking
 
 * Bazel builds now require Bazel 8 or later and `rules_swift` 4.  
