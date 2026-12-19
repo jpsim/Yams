@@ -1,5 +1,11 @@
 ## Main
 
+##### Bug Fixes
+
+* Represent integer and `Double` values in an `NSNumber` without rounding them
+  to 7 significant digits, e.g. when dumping the output of `JSONSerialization`.  
+  [TheeCoderAhmed](https://github.com/TheeCoderAhmed)
+
 ## 6.4.1
 
 ##### Enhancements

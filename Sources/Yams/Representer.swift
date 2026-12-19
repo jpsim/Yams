@@ -194,7 +194,17 @@ extension Float: ScalarRepresentable {
 extension NSNumber: ScalarRepresentable {
     /// This value's `Node.scalar` representation.
     public func represented() -> Node.Scalar {
-        return .init(floatFormatter.string(for: self)!.replacingOccurrences(of: "+-", with: "-"), Tag(.float))
+        // `objCType` is the type encoding of the stored value. Booleans share "c" with `Int8`.
+        switch String(cString: objCType) {
+        case "s", "i", "l", "q":
+            return int64Value.represented()
+        case "S", "I", "L", "Q":
+            return uint64Value.represented()
+        case "d":
+            return doubleValue.represented()
+        default:
+            return .init(floatFormatter.string(for: self)!.replacingOccurrences(of: "+-", with: "-"), Tag(.float))
+        }
     }
 }
 

@@ -99,6 +99,19 @@ final class RepresenterTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(try Node(UInt8(0)), "0")
     }
 
+    func testNSNumber() throws {
+        XCTAssertEqual(try Node(NSNumber(value: 123_456_789)), "123456789")
+        XCTAssertEqual(try Node(NSNumber(value: Int64.min)), "-9223372036854775808")
+        XCTAssertEqual(try Node(NSNumber(value: UInt64.max)), "18446744073709551615")
+        XCTAssertEqual(try Node(NSNumber(value: 1234.56789012)), "1.23456789012e+3")
+        XCTAssertEqual(try Node(NSNumber(value: Float(6.852301e+5))), "6.852301e+5")
+    }
+
+    func testNSNumberFromJSONSerialization() throws {
+        let json = try JSONSerialization.jsonObject(with: Data(#"{"id": 1234567890123}"#.utf8))
+        XCTAssertEqual(try Yams.dump(object: json), "id: 1234567890123\n")
+    }
+
     func testString() throws {
         XCTAssertEqual(Node("test"), "test")
     }
@@ -154,6 +167,8 @@ extension RepresenterTests {
             ("testDouble", testDouble),
             ("testFloat", testFloat),
             ("testInteger", testInteger),
+            ("testNSNumber", testNSNumber),
+            ("testNSNumberFromJSONSerialization", testNSNumberFromJSONSerialization),
             ("testString", testString),
             ("testUUID", testUUID),
             ("testOptional", testOptional),
