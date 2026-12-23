@@ -220,6 +220,11 @@ extension Node.Mapping {
         }
     }
 
+    /// The value for a key that reads as `string`, whatever the tag of the key is.
+    func value(forKeyString string: String) -> Node? {
+        return pairs.last(where: { $0.key.string == string })?.value
+    }
+
     /// Get the index of the specified `Node`, if it exists in the mapping.
     public func index(forKey key: Node) -> Index? {
         return pairs.reversed().firstIndex(where: { $0.key == key }).map({ pairs.index(before: $0.base) })

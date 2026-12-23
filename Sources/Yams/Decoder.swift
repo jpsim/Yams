@@ -299,7 +299,7 @@ private struct _KeyedDecodingContainer<Key: CodingKey>: KeyedDecodingContainerPr
             .filter { $0 != .anchorKeyNode && $0 != .tagKeyNode }
             .compactMap { $0.string.flatMap(Key.init(stringValue:)) }
     }
-    func contains(_ key: Key) -> Bool { return mapping[key.stringValue] != nil }
+    func contains(_ key: Key) -> Bool { return mapping.value(forKeyString: key.stringValue) != nil }
 
     func decodeNil(forKey key: Key) throws -> Bool {
         return try decoder(for: key).decodeNil()
@@ -328,7 +328,7 @@ private struct _KeyedDecodingContainer<Key: CodingKey>: KeyedDecodingContainerPr
     // MARK: -
 
     private func node(for key: CodingKey) throws -> Node {
-        guard let node = mapping[key.stringValue] else {
+        guard let node = mapping.value(forKeyString: key.stringValue) else {
             throw _keyNotFound(at: codingPath, key, "No value associated with key \(key) (\"\(key.stringValue)\").")
         }
         return node
