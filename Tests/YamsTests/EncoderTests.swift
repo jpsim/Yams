@@ -342,6 +342,25 @@ final class EncoderTests: XCTestCase, @unchecked Sendable { // swiftlint:disable
         XCTAssertTrue(decoded.host.here)
     }
 
+    func testMergeKeyAsPlainKey() throws {
+        let value: [String: Int?] = ["<<": 1]
+        let yaml = try YAMLEncoder().encode(value)
+        XCTAssertEqual(yaml, "'<<': 1\n")
+        XCTAssertEqual(try YAMLDecoder().decode([String: Int?].self, from: yaml), value)
+        XCTAssertEqual(try YAMLEncoder().encode(["<<": Int?.none]), "'<<': null\n")
+        XCTAssertEqual(try YAMLDecoder().decode([String: Int].self, from: "\"<<\": 1"), ["<<": 1])
+    }
+
+    func testDecodingTaggedKeys() throws {
+        XCTAssertEqual(try YAMLDecoder().decode([Int: String].self, from: "!!int 1: a"), [1: "a"])
+        XCTAssertEqual(try YAMLDecoder().decode([String: String].self, from: "!custom b: a"), ["b": "a"])
+
+        let encoder = YAMLEncoder()
+        encoder.options.canonical = true
+        let value = ["1": "a", "true": "b", "": "c", "d": "e"]
+        XCTAssertEqual(try YAMLDecoder().decode([String: String].self, from: encoder.encode(value)), value)
+    }
+
     func test_null_yml() throws {
         let s = """
               n1: ~

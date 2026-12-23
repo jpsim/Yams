@@ -1,5 +1,12 @@
 ## Main
 
+##### Bug Fixes
+
+* Fix `YAMLDecoder` not finding keys with an explicit tag, such as `!!int 1`,
+  or a quoted `'<<'`, and quote the key `<<` when encoding so that it isn't
+  read back as a merge key.  
+  [Meer Khurram](https://github.com/imeerkhurram)
+
 ## 6.4.1
 
 ##### Enhancements

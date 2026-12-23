@@ -154,7 +154,7 @@ private class _ReferencingEncoder: _Encoder {
     deinit {
         switch reference {
         case .mapping(let key):
-            encoder.node[key] = node
+            encoder.node[Node.key(key)] = node
         case .sequence(let index):
             encoder.node[index] = node
         }
@@ -172,7 +172,7 @@ private struct _KeyedEncodingContainer<Key: CodingKey>: KeyedEncodingContainerPr
     // MARK: - Swift.KeyedEncodingContainerProtocol Methods
 
     var codingPath: [CodingKey] { return encoder.codingPath }
-    func encodeNil(forKey key: Key) throws { encoder.mapping[key.stringValue] = .null }
+    func encodeNil(forKey key: Key) throws { encoder.mapping[Node.key(key.stringValue)] = .null }
     func encode<T>(_ value: T, forKey key: Key) throws where T: YAMLEncodable { try encoder(for: key).encode(value) }
     func encode<T>(_ value: T, forKey key: Key) throws where T: Encodable {
         if let anchor = value as? Anchor, key.stringValue == Node.anchorKeyNode.string {
@@ -348,6 +348,11 @@ struct _YAMLCodingKey: CodingKey { // swiftlint:disable:this type_name
 private extension Node {
     static var null: Node { Node("null", Tag(.null)) }
     static var unused: Node { Node("", .unused) }
+
+    /// `<<` is quoted, because a plain one is a merge key.
+    static func key(_ string: String) -> Node {
+        return string == "<<" ? Node(string, Tag(.str), .singleQuoted) : Node(string)
+    }
 }
 
 private extension Tag {
