@@ -1,5 +1,12 @@
 ## Main
 
+##### Bug Fixes
+
+* Fix `Yams.load` crashing on mappings and sets whose keys are mappings or
+  sequences, such as an unquoted `{{ placeholder }}` in a template. These keys
+  are now loaded as `Node`s.  
+  [Daniil Pak](https://github.com/DaniilPak)
+
 ## 6.4.1
 
 ##### Enhancements

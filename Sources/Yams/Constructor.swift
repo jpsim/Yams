@@ -435,6 +435,8 @@ extension NSNull/*: ScalarConstructible*/ {
 extension Dictionary {
     /// Construct a `Dictionary`, if possible, from the specified mapping.
     ///
+    /// Scalar keys become `String`s. Mapping and sequence keys, such as `{ x }` in `{{ x }}`, stay `Node`s.
+    ///
     /// - parameter mapping: The `Node.Mapping` from which to extract a `Dictionary`, if possible.
     ///
     /// - returns: An instance of `[AnyHashable: Any]`, if one was successfully extracted from the mapping.
@@ -450,9 +452,16 @@ private extension Dictionary {
         // A plain loop keeps the stack usage of each nesting level low.
         var result = [AnyHashable: Any](minimumCapacity: mapping.count)
         for (key, value) in mapping {
-            result[String.construct(from: key)!] = mapping.tag.constructor.any(from: value)
+            result[AnyHashable.key(from: key)] = mapping.tag.constructor.any(from: value)
         }
         return result
+    }
+}
+
+private extension AnyHashable {
+    /// The string of the key, or the `Node` itself if the key is a mapping or a sequence.
+    static func key(from node: Node) -> AnyHashable {
+        return String.construct(from: node).map(AnyHashable.init) ?? AnyHashable(node)
     }
 }
 
@@ -478,12 +487,14 @@ extension NSMutableDictionary {
 extension Set {
     /// Construct a `Set`, if possible, from the specified mapping.
     ///
+    /// Scalar elements become `String`s. Mapping and sequence elements stay `Node`s.
+    ///
     /// - parameter mapping: The `Node.Mapping` from which to extract a `Set`, if possible.
     ///
     /// - returns: An instance of `Set<AnyHashable>`, if one was successfully extracted from the mapping.
     public static func construct_set(from mapping: Node.Mapping) -> Set<AnyHashable>? {
         // TODO: YAML supports Hashable elements other than str.
-        return Set<AnyHashable>(mapping.map({ String.construct(from: $0.key)! as AnyHashable }))
+        return Set<AnyHashable>(mapping.map({ AnyHashable.key(from: $0.key) }))
         // Explicitly declaring the generic parameter as `<AnyHashable>` above is required,
         // because this is inside extension of `Set` and Swift can't infer the type without that.
     }
