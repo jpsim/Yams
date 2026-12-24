@@ -188,6 +188,18 @@ final class ConstructorTests: XCTestCase, @unchecked Sendable { // swiftlint:dis
         YamsAssertEqual(objects, expected)
     }
 
+    func testMapWithCollectionKeys() throws {
+        // An unquoted template placeholder is a mapping whose only key is a mapping.
+        let template = try Yams.load(yaml: "replicas: {{ count }}") as? [String: [AnyHashable: Any]]
+        XCTAssertEqual(template?["replicas"]?.count, 1)
+        XCTAssertTrue(template?["replicas"]?[["count": Node("", Tag(.null))] as Node] is NSNull)
+
+        let yaml = "? - a\n  - b\n: 1\n"
+        let object = try Yams.load(yaml: yaml) as? [AnyHashable: Any]
+        XCTAssertEqual(object?[["a", "b"] as Node] as? Int, 1)
+        XCTAssertEqual(try Yams.dump(object: object), yaml)
+    }
+
     func testNSMutableMap() throws {
         let objects = try Yams.load(yaml: Self._mapExample,
                   .default,
@@ -464,6 +476,11 @@ final class ConstructorTests: XCTestCase, @unchecked Sendable { // swiftlint:dis
         YamsAssertEqual(objects, expected)
     }
 
+    func testSetWithCollectionElements() throws {
+        let object = try Yams.load(yaml: "!!set {? [a, b], ? c}") as? Set<AnyHashable>
+        XCTAssertEqual(object, [["a", "b"] as Node, "c"])
+    }
+
     func testSeq() throws {
         let objects = try Yams.load(yaml: Self._seqExample)
         let expected: [String: Any] = [
@@ -589,12 +606,14 @@ extension ConstructorTests {
             ("testSignedZero", testSignedZero),
             ("testLeadingByteOrderMarkInScalar", testLeadingByteOrderMarkInScalar),
             ("testMap", testMap),
+            ("testMapWithCollectionKeys", testMapWithCollectionKeys),
             ("testMerge", testMerge),
             ("testNull", testNull),
             ("testOmap", testOmap),
             ("testPairs", testPairs),
             ("testQuotationMark", testQuotationMark),
             ("testSet", testSet),
+            ("testSetWithCollectionElements", testSetWithCollectionElements),
             ("testSeq", testSeq),
             ("testTimestamp", testTimestamp),
             ("testTimestampWithNanosecond", testTimestampWithNanosecond),
