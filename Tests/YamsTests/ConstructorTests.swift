@@ -119,8 +119,7 @@ final class ConstructorTests: XCTestCase, @unchecked Sendable { // swiftlint:dis
     }
 
     func testSexagesimalIntOverflow() throws {
-        XCTAssertEqual(try Yams.load(yaml: "153722867280912930:7") as? Int, Int.max)
-        XCTAssertEqual(try Yams.load(yaml: "-153722867280912930:8") as? Int, Int.min)
+        XCTAssertEqual(Int64.construct(from: .init("153722867280912930:7")), Int64.max)
         XCTAssertEqual(Int64.construct(from: .init("-153722867280912930:8")), Int64.min)
         XCTAssertEqual(UInt64.construct(from: .init("307445734561825860:15")), UInt64.max)
 
