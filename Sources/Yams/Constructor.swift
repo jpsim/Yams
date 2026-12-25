@@ -643,6 +643,24 @@ private extension SexagesimalConvertible {
     }
 }
 
+private extension SexagesimalConvertible where Self: FixedWidthInteger {
+    /// Returns `nil` if the value does not fit, instead of trapping.
+    init?(sexagesimal value: String) {
+        let isNegative = value.hasPrefix("-")
+        let digits = isNegative || value.hasPrefix("+") ? String(value.dropFirst()) : value
+        self = 0
+        for component in digits.components(separatedBy: ":") {
+            guard let digit = Self.create(from: component) else { return nil }
+            let (base, baseOverflow) = multipliedReportingOverflow(by: 60)
+            let (sum, sumOverflow) = isNegative
+                ? base.subtractingReportingOverflow(digit)
+                : base.addingReportingOverflow(digit)
+            guard !baseOverflow && !sumOverflow else { return nil }
+            self = sum
+        }
+    }
+}
+
 // MARK: Default String to `LosslessStringConvertible` conversion.
 
 extension SexagesimalConvertible where Self: LosslessStringConvertible {
