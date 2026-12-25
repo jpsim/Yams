@@ -118,6 +118,19 @@ final class ConstructorTests: XCTestCase, @unchecked Sendable { // swiftlint:dis
         YamsAssertEqual(objects, expected)
     }
 
+    func testSexagesimalIntOverflow() throws {
+        XCTAssertEqual(Int64.construct(from: .init("153722867280912930:7")), Int64.max)
+        XCTAssertEqual(Int64.construct(from: .init("-153722867280912930:8")), Int64.min)
+        XCTAssertEqual(UInt64.construct(from: .init("307445734561825860:15")), UInt64.max)
+
+        // Values that do not fit are handled like decimal ones.
+        XCTAssertEqual(try Yams.load(yaml: "9223372036854775808") as? String, "9223372036854775808")
+        for string in ["153722867280912930:8", "-153722867280912930:9", "1:0:0:0:0:0:0:0:0:0:0:0"] {
+            XCTAssertEqual(try Yams.load(yaml: string) as? String, string)
+        }
+        XCTAssertNil(UInt64.construct(from: .init("307445734561825860:16")))
+    }
+
     func testInt() throws {
         let example = """
             canonical: 685230

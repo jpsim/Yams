@@ -1,5 +1,12 @@
 ## Main
 
+##### Bug Fixes
+
+* Fix crash when loading base 60 integers that do not fit in the integer type,
+  such as `9223372036854775807:59`. They are now handled like decimal integers
+  that do not fit.  
+  [Bharat Kaurav](https://github.com/TheNetherWatcher)
+
 ## 6.4.1
 
 ##### Enhancements
