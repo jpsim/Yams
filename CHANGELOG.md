@@ -1,5 +1,11 @@
 ## Main
 
+##### Bug Fixes
+
+* Respect explicit tags when decoding null values. `!!str null` stays a string
+  and canonical `!!null "null"` loads as null.  
+  [wycoding](https://github.com/wycoding)
+
 ## 6.4.1
 
 ##### Enhancements
