@@ -5,6 +5,7 @@
 //  Created by Rob Napier on 6/3/23.
 //
 
+import Foundation
 import XCTest
 import Yams
 
@@ -115,6 +116,24 @@ final class NodeDecoderTests: XCTestCase {
 
         XCTAssertEqual(desired.name, "My Name")
         XCTAssertEqual(desired.age, 123)
+    }
+
+    func testDecodeExplicitStringAndNullTags() throws {
+        let yaml = #"[!!str null, !!null "null", null, "null"]"#
+        let values = try YAMLDecoder().decode([String?].self, from: yaml)
+        XCTAssertEqual(values, ["null", nil, nil, "null"])
+    }
+
+    func testCanonicalNullRoundTrip() throws {
+        let values: [String?] = [nil, "null"]
+        let encoder = YAMLEncoder()
+        encoder.options.canonical = true
+        let yaml = try encoder.encode(values)
+
+        XCTAssertEqual(try YAMLDecoder().decode([String?].self, from: yaml), values)
+        let loaded = try XCTUnwrap(Yams.load(yaml: yaml) as? [Any])
+        XCTAssertTrue(loaded.first is NSNull)
+        XCTAssertEqual(loaded.last as? String, "null")
     }
 
     func testDecodeBools() throws {
