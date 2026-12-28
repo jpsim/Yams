@@ -1,5 +1,11 @@
 ## Main
 
+##### Bug Fixes
+
+* Quote string keys in `YAMLEncoder` that would be read as another type, like
+  `NO` or `1.10`. Integer keys are still written without quotes.  
+  [nubidubi09](https://github.com/nubidubi09)
+
 ## 6.4.1
 
 ##### Enhancements

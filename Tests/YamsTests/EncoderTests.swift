@@ -243,6 +243,31 @@ final class EncoderTests: XCTestCase, @unchecked Sendable { // swiftlint:disable
         ))
     }
 
+    func testKeysThatLookLikeOtherTypesAreQuoted() throws {
+        _testRoundTrip(of: ["NO": "Norway"], expectedYAML: "'NO': Norway\n")
+        _testRoundTrip(of: ["1.10": "new"], expectedYAML: "'1.10': new\n")
+        _testRoundTrip(of: ["null": 1], expectedYAML: "'null': 1\n")
+        _testRoundTrip(of: ["2001-01-01": ["true": 1]], expectedYAML: "'2001-01-01':\n  'true': 1\n")
+        _testRoundTrip(of: ["yes": [1, 2]], expectedYAML: "'yes':\n- 1\n- 2\n")
+
+        struct Answers: Codable, Equatable {
+            var yes: Int
+            var no: Int?
+            func encode(to encoder: Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(yes, forKey: .yes)
+                try container.encodeNil(forKey: .no)
+            }
+        }
+        _testRoundTrip(of: Answers(yes: 1), expectedYAML: "'yes': 1\n'no': null\n")
+    }
+
+    func testIntegerKeysAreNotQuoted() throws {
+        _testRoundTrip(of: [1: "a"], expectedYAML: "1: a\n")
+        _testRoundTrip(of: ["1": "a"], expectedYAML: "1: a\n")
+        _testRoundTrip(of: ["name": "a"], expectedYAML: "name: a\n")
+    }
+
     func testDictionary() throws {
         // https://github.com/jpsim/Yams/issues/99
         let yaml = "'200': ok"
