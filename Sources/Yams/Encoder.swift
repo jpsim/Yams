@@ -126,14 +126,14 @@ private class _Encoder: Swift.Encoder {
 }
 
 private class _ReferencingEncoder: _Encoder {
-    private enum Reference { case mapping(String), sequence(Int) }
+    private enum Reference { case mapping(Node), sequence(Int) }
 
     private let encoder: _Encoder
     private let reference: Reference
 
     init(referencing encoder: _Encoder, key: CodingKey) {
         self.encoder = encoder
-        reference = .mapping(key.stringValue)
+        reference = .mapping(.key(key))
         super.init(userInfo: encoder.userInfo,
                    codingPath: encoder.codingPath + [key],
                    sequenceStyle: encoder.sequenceStyle,
@@ -172,7 +172,7 @@ private struct _KeyedEncodingContainer<Key: CodingKey>: KeyedEncodingContainerPr
     // MARK: - Swift.KeyedEncodingContainerProtocol Methods
 
     var codingPath: [CodingKey] { return encoder.codingPath }
-    func encodeNil(forKey key: Key) throws { encoder.mapping[key.stringValue] = .null }
+    func encodeNil(forKey key: Key) throws { encoder.mapping[.key(key)] = .null }
     func encode<T>(_ value: T, forKey key: Key) throws where T: YAMLEncodable { try encoder(for: key).encode(value) }
     func encode<T>(_ value: T, forKey key: Key) throws where T: Encodable {
         if let anchor = value as? Anchor, key.stringValue == Node.anchorKeyNode.string {
@@ -348,6 +348,15 @@ struct _YAMLCodingKey: CodingKey { // swiftlint:disable:this type_name
 private extension Node {
     static var null: Node { Node("null", Tag(.null)) }
     static var unused: Node { Node("", .unused) }
+
+    /// The key as a string, in quotes if it would be read as another type without them, like `NO` or `1.10`.
+    static func key(_ key: CodingKey) -> Node {
+        // The keys of `[Int: T]` and `[String: T]` can't be told apart, so integers are never quoted.
+        if let int = key.intValue, String(int) == key.stringValue {
+            return Node(key.stringValue)
+        }
+        return .scalar(key.stringValue.represented())
+    }
 }
 
 private extension Tag {
