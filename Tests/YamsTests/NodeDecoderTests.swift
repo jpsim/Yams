@@ -148,6 +148,32 @@ final class NodeDecoderTests: XCTestCase {
         XCTAssertEqual(desired.singleQuotedStringNotBool, .string("true"))
         XCTAssertEqual(desired.doubleQuotedStringNotBool, .string("true"))
     }
+
+    func testDecodeDecimals() throws {
+        let yaml = """
+        - 1_234.56
+        - -1_000
+        - +5
+        - .5
+        - 1.5e-3
+        - "19.99"
+        - 0.1234567890123456789012345678901234567
+        """
+        let expected = [
+            "1234.56", "-1000", "5", "0.5", "0.0015", "19.99", "0.1234567890123456789012345678901234567"
+        ].map { Decimal(string: $0)! }
+        XCTAssertEqual(try YAMLDecoder().decode([Decimal].self, from: yaml), expected)
+    }
+
+    func testDecodeInvalidDecimals() {
+        for yaml in ["12 apples", "2026-12-28", "1.2.3", "'1,000'", "1e", "'-'", "0x1F", "1:30", ".inf"] {
+            XCTAssertThrowsError(try YAMLDecoder().decode([Decimal].self, from: "- \(yaml)"), yaml) { error in
+                guard case DecodingError.typeMismatch = error else {
+                    return XCTFail("unexpected error \(error) for \(yaml)")
+                }
+            }
+        }
+    }
 }
 
 enum BoolOrString: Equatable {
