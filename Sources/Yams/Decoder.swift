@@ -542,8 +542,16 @@ extension Decimal: ScalarConstructible {
     ///
     /// - returns: An instance of `Decimal`, if one was successfully extracted from the scalar.
     public static func construct(from scalar: Node.Scalar) -> Decimal? {
-        return Decimal(string: scalar.string)
+        let string = scalar.string.replacingOccurrences(of: "_", with: "")
+        // `Decimal(string:)` ignores everything after the first character it can't parse.
+        let range = NSRange(location: 0, length: string.utf16.count)
+        guard decimalPattern.firstMatch(in: string, options: [], range: range) != nil else { return nil }
+        return Decimal(string: string)
     }
+
+    private static let decimalPattern = pattern(
+        "^[-+]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][-+]?[0-9]+)?$"
+    )
 }
 
 // MARK: - ScalarConstructible URL Conformance

@@ -1,5 +1,12 @@
 ## Main
 
+##### Bug Fixes
+
+* Fix decoding `Decimal` values that contain underscores, such as `1_000`,
+  which was decoded as `1`. Text that only starts with a number, such as
+  `12 apples`, is now an error instead of being decoded as `12`.  
+  [SupremusMA](https://github.com/SupremusMA)
+
 ## 6.4.1
 
 ##### Enhancements
