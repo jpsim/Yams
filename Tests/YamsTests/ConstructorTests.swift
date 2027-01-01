@@ -524,6 +524,16 @@ final class ConstructorTests: XCTestCase, @unchecked Sendable { // swiftlint:dis
         YamsAssertEqual(objects, expected)
     }
 
+    func testTimestampValidation() throws {
+        for invalid in ["2023-02-29", "2024-04-31", "2024-01-01T12:60:00Z",
+                        "2024-01-01T12:00:00+01:60", "2024-01-01T12:00:00+99:00"] {
+            XCTAssertEqual(try Yams.load(yaml: invalid) as? String, invalid)
+        }
+        XCTAssertEqual(try Yams.load(yaml: "2024-02-29") as? Date, timestamp(0, 2024, 2, 29))
+        XCTAssertEqual(try Yams.load(yaml: "2024-02-29T00:15:00+00:30") as? Date,
+                       timestamp(0, 2024, 2, 28, 23, 45, 0))
+    }
+
     func testTimestampWithNanosecond() throws {
         let example = "nanosecond: 2001-12-15T02:59:43.123456789Z\n"
         let objects = try Yams.load(yaml: example)
@@ -597,6 +607,7 @@ extension ConstructorTests {
             ("testSet", testSet),
             ("testSeq", testSeq),
             ("testTimestamp", testTimestamp),
+            ("testTimestampValidation", testTimestampValidation),
             ("testTimestampWithNanosecond", testTimestampWithNanosecond),
             ("testValue", testValue)
         ]
