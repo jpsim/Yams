@@ -222,14 +222,17 @@ extension Date: ScalarConstructible {
             if let hourInSecond = components[9].flatMap({ Int($0) }).map({ $0 * 60 * 60 }) {
                 seconds += hourInSecond
             }
-            if let minuteInSecond = components[10].flatMap({ Int($0) }).map({ $0 * 60 }) {
-                seconds += minuteInSecond
+            if let minutes = components[10].flatMap({ Int($0) }) {
+                guard minutes < 60 else { return nil }
+                seconds += minutes * 60
             }
             if components[8] == "-" { // sign
                 seconds *= -1
             }
             return TimeZone(secondsFromGMT: seconds)
         }()
+        // Foundation can normalize invalid components or fall back to the local time zone.
+        guard datecomponents.timeZone != nil, datecomponents.isValidDate else { return nil }
         return datecomponents.date.map { nanoseconds.map($0.addingTimeInterval) ?? $0 }
     }
 

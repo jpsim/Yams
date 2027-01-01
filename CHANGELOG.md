@@ -1,5 +1,11 @@
 ## Main
 
+##### Bug Fixes
+
+* Keep invalid timestamps such as `2023-02-29` as strings when loading YAML
+  instead of silently converting them to another date.  
+  [c5bomba](https://github.com/c5bomba)
+
 ## 6.4.1
 
 ##### Enhancements
